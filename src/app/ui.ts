@@ -387,6 +387,7 @@ function renderCard(
   const del = el('button', 'del')
   del.appendChild(icon('close'))
   del.title = 'Xoá'
+  del.setAttribute('aria-label', 'Xoá')
   del.onclick = (e) => {
     e.stopPropagation()
     setImages(removeById(state.images, entry.id))

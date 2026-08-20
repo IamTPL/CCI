@@ -5,7 +5,6 @@
   --canvas: #f6f7f9;
   --surface: #ffffff;
   --surface-sunken: #f2f4f7;
-  --border: #e4e7ec;
   --border-strong: #d0d5dd;
   --text: #111827;
   --text-muted: #667085;
@@ -181,10 +180,13 @@ textarea:focus-visible {
 .field {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   font-size: 13px;
   color: var(--text-muted);
 }
+/* No flex gap here: the filename label ends with a bare ".pdf" text run, and a
+   gap would push it away from the input it belongs to. Space the control itself. */
+.field > select,
+.field > input { margin-left: 8px; }
 
 .toolbar {
   display: flex;
@@ -226,7 +228,6 @@ textarea:focus-visible {
   color: var(--warn-fg);
 }
 .banner > span { margin-right: auto; }
-.banner button { background: var(--surface); }
 .banner--ok { background: var(--ok-bg); color: var(--ok-fg); }
 .banner--warn { background: var(--warn-bg); color: var(--warn-fg); }
 
