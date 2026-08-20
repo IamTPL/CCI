@@ -77,7 +77,7 @@ section {
               0 8px 24px -6px rgba(16, 24, 40, .18);
 }
 
-section > h2 {
+section h2 {
   font-size: 15px;
   font-weight: 600;
   color: var(--text);
