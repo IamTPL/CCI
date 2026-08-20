@@ -9,6 +9,7 @@ export function createEmptyState(): AppState {
     String(now.getDate()).padStart(2, '0')
   return {
     summary: [],
+    summaryText: '',
     images: [],
     folderSortMode: 'name',
     pdfFileName: `Checks_${stamp}`,
@@ -42,16 +43,16 @@ function renderSummarySection(): HTMLElement {
   const textarea = el('textarea')
   textarea.placeholder =
     'Bôi đen vùng dữ liệu trong Excel, bấm Ctrl+C, rồi bấm Ctrl+V vào ô này.'
+  textarea.value = state.summaryText
   textarea.addEventListener('paste', (event) => {
     const text = event.clipboardData?.getData('text/plain') ?? ''
     if (text.trim() === '') return
     event.preventDefault()
-    textarea.value = text
-    state = { ...state, summary: parseSummary(text) }
+    state = { ...state, summaryText: text, summary: parseSummary(text) }
     render()
   })
   textarea.addEventListener('input', () => {
-    state = { ...state, summary: parseSummary(textarea.value) }
+    state = { ...state, summaryText: textarea.value, summary: parseSummary(textarea.value) }
     render()
   })
   section.appendChild(textarea)
@@ -72,16 +73,14 @@ function render(): void {
   const caret = activeIsTextarea
     ? (document.activeElement as HTMLTextAreaElement).selectionStart
     : null
-  const previousText = activeIsTextarea ? (document.activeElement as HTMLTextAreaElement).value : null
 
   appRoot.replaceChildren()
   appRoot.appendChild(el('h1', undefined, 'Công cụ tổng hợp ảnh Check → PDF'))
   appRoot.appendChild(renderSummarySection())
 
-  if (previousText !== null) {
+  if (activeIsTextarea) {
     const textarea = appRoot.querySelector('textarea')
     if (textarea) {
-      textarea.value = previousText
       textarea.focus()
       if (caret !== null) textarea.setSelectionRange(caret, caret)
     }

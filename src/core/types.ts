@@ -47,6 +47,7 @@ export type MappingResult = {
 
 export type AppState = {
   summary: SummaryRow[]
+  summaryText: string
   images: CheckImage[]
   folderSortMode: SortMode
   pdfFileName: string
