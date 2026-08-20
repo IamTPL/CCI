@@ -55,11 +55,12 @@ export function parseSummary(tsv: string): SummaryRow[] {
   const rows: SummaryRow[] = []
   for (const cells of body) {
     const itemNo = unquote(cells[columns.item] ?? '')
-    if (/^total/i.test(itemNo)) continue
-    if (itemNo === '') continue
-
     const numberNo = unquote(cells[columns.number] ?? '')
     const amountRaw = unquote(cells[columns.amount] ?? '')
+
+    if (/^total/i.test(itemNo)) continue
+    if (itemNo === '' && numberNo === '' && amountRaw === '') continue
+
     rows.push({
       itemNo,
       numberNo,

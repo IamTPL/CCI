@@ -104,4 +104,23 @@ describe('parseSummary', () => {
     expect(parseSummary('')).toEqual([])
     expect(parseSummary('   \n  ')).toEqual([])
   })
+
+  it('keeps a row whose Item # is empty but which has other data', () => {
+    const rows = parseSummary('1\t102\t10\n\t103\t20')
+    expect(rows).toHaveLength(2)
+    expect(rows[1]?.itemNo).toBe('')
+    expect(rows[1]?.numberNo).toBe('103')
+    expect(rows[1]?.amount).toBe(20)
+  })
+
+  it('drops a row whose cells are all empty', () => {
+    const rows = parseSummary('1\t102\t10\n\t\t')
+    expect(rows).toHaveLength(1)
+  })
+
+  it('keeps a Cash row that has no Item #', () => {
+    const rows = parseSummary('\tCash\t15400')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.isCash).toBe(true)
+  })
 })
