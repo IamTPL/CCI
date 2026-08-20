@@ -73,8 +73,15 @@ describe('encodeSize', () => {
     expect(Number.isInteger(r.height)).toBe(true)
   })
 
-  it('never returns a dimension below 1 px', () => {
-    const r = encodeSize(3200, 1, 1600)
-    expect(r.height).toBeGreaterThanOrEqual(1)
+  it('floors a sub-pixel height at 1 px', () => {
+    // scale = 1600/4000 = 0.4, so Math.round(1 * 0.4) is 0 without the guard
+    const r = encodeSize(4000, 1, 1600)
+    expect(r.width).toBe(1600)
+    expect(r.height).toBe(1)
+  })
+
+  it('rounds a half-pixel height up rather than relying on the floor', () => {
+    // scale = 0.5, so Math.round(0.5) is already 1 in JavaScript
+    expect(encodeSize(3200, 1, 1600).height).toBe(1)
   })
 })
