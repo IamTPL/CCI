@@ -9,6 +9,14 @@ import {
   newId,
 } from './image-intake'
 import { buildPdf } from './pdf-builder'
+import {
+  probeStorage,
+  saveState,
+  loadState,
+  clearState,
+  exportSessionBlob,
+  importSessionFile,
+} from './session'
 
 export function createEmptyState(): AppState {
   const now = new Date()
@@ -27,6 +35,20 @@ export function createEmptyState(): AppState {
 
 let state: AppState = createEmptyState()
 let appRoot: HTMLElement | null = null
+let storageWorks = false
+let saveTimer: number | undefined
+
+function scheduleSave(): void {
+  if (!storageWorks) return
+  window.clearTimeout(saveTimer)
+  saveTimer = window.setTimeout(() => {
+    void saveState(state)
+  }, 1000)
+}
+
+function hasUnsavedWork(): boolean {
+  return state.summary.length > 0 || state.images.length > 0
+}
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -389,6 +411,60 @@ function renderExportSection(): HTMLElement {
   return section
 }
 
+function renderSessionBanner(): HTMLElement {
+  const bar = el('div', 'banner')
+
+  if (storageWorks) {
+    bar.appendChild(el('span', undefined, 'Phiên làm việc được lưu tự động trên máy này.'))
+  } else {
+    bar.appendChild(
+      el(
+        'span',
+        undefined,
+        'Trình duyệt không lưu được phiên tự động. Hãy bấm "Lưu phiên" trước khi đóng tab.',
+      ),
+    )
+  }
+
+  const saveBtn = el('button', undefined, 'Lưu phiên ra file')
+  saveBtn.onclick = async () => {
+    const blob = await exportSessionBlob(state)
+    downloadBlob(blob, `${sanitiseFileName(state.pdfFileName)}.checksession.json`)
+  }
+
+  const openInput = el('input')
+  openInput.type = 'file'
+  openInput.accept = '.json'
+  openInput.style.display = 'none'
+  openInput.onchange = async () => {
+    const file = openInput.files?.[0]
+    openInput.value = ''
+    if (!file) return
+    try {
+      const restored = await importSessionFile(file)
+      releaseUnusedThumbs([])
+      state = restored
+      render()
+    } catch (error) {
+      window.alert('Không mở được file phiên: ' + (error instanceof Error ? error.message : String(error)))
+    }
+  }
+  const openBtn = el('button', undefined, 'Mở phiên từ file')
+  openBtn.onclick = () => openInput.click()
+
+  const resetBtn = el('button', undefined, 'Bắt đầu phiên mới')
+  resetBtn.onclick = async () => {
+    if (hasUnsavedWork() && !window.confirm('Xoá toàn bộ Summary và ảnh hiện tại?')) return
+    await clearState()
+    releaseUnusedThumbs([])
+    state = createEmptyState()
+    render()
+  }
+
+  bar.append(saveBtn, openBtn, resetBtn, openInput)
+  return bar
+}
+
 function render(): void {
   if (!appRoot) return
 
@@ -399,6 +475,7 @@ function render(): void {
 
   appRoot.replaceChildren()
   appRoot.appendChild(el('h1', undefined, 'Công cụ tổng hợp ảnh Check → PDF'))
+  appRoot.appendChild(renderSessionBanner())
   appRoot.appendChild(renderSummarySection())
   appRoot.appendChild(renderImagesSection())
   appRoot.appendChild(renderExportSection())
@@ -410,11 +487,21 @@ function render(): void {
       if (caret !== null) textarea.setSelectionRange(caret, caret)
     }
   }
+
+  scheduleSave()
 }
 
-export function mountApp(root: HTMLElement, initial: AppState): void {
+export async function mountApp(root: HTMLElement, initial: AppState): Promise<void> {
   appRoot = root
   state = initial
+
+  storageWorks = await probeStorage()
+  if (storageWorks) {
+    const restored = await loadState()
+    if (restored && (restored.summary.length > 0 || restored.images.length > 0)) {
+      state = restored
+    }
+  }
 
   document.addEventListener('paste', (event) => {
     const data = event.clipboardData
@@ -438,6 +525,12 @@ export function mountApp(root: HTMLElement, initial: AppState): void {
       for (const entry of entries) next = appendOne(next, entry)
       setImages(next)
     })
+  })
+
+  window.addEventListener('beforeunload', (event) => {
+    if (!hasUnsavedWork()) return
+    event.preventDefault()
+    event.returnValue = ''
   })
 
   render()
