@@ -210,9 +210,11 @@ function renderSummarySection(): HTMLElement {
   })
   section.appendChild(textarea)
 
-  const status = el('div', state.summary.length > 0 ? 'status-ok' : 'warn')
-  status.textContent =
-    state.summary.length > 0 ? summaryStatusText() : 'Chưa có dữ liệu Summary.'
+  const hasSummary = state.summary.length > 0
+  const status = note(
+    hasSummary ? 'ok' : 'warn',
+    hasSummary ? summaryStatusText() : 'Chưa có dữ liệu Summary.',
+  )
   status.style.marginTop = '10px'
   section.appendChild(status)
 
@@ -275,8 +277,7 @@ function confirmBatch(
     )
 
     const sortBar = el('div', 'toolbar')
-    const sortLabel = el('label', undefined, 'Sắp xếp theo: ')
-    sortLabel.style.fontSize = '13px'
+    const sortLabel = el('label', 'field', 'Sắp xếp theo: ')
     const sortSelect = el('select')
     for (const [value, text] of [
       ['name', 'Tên file'],
@@ -305,9 +306,7 @@ function confirmBatch(
       fillList()
     }
 
-    const bar = el('div', 'toolbar')
-    bar.style.marginTop = '14px'
-    bar.style.justifyContent = 'flex-end'
+    const bar = el('div', 'toolbar toolbar--end')
     const cancel = el('button', undefined, 'Huỷ')
     const ok = el('button', 'primary', 'Thêm vào cuối danh sách')
     bar.append(cancel, ok)
@@ -532,19 +531,17 @@ function downloadBlob(blob: Blob, fileName: string): void {
 }
 
 function renderExportSection(): HTMLElement {
-  const section = el('section')
+  const section = el('section', 'section--sticky')
   section.appendChild(sectionHead('3', 'Xuất PDF'))
 
   const { pairs } = buildMapping(state.summary, state.images)
 
   const bar = el('div', 'toolbar')
-  const label = el('label', undefined, 'Tên file: ')
-  label.style.fontSize = '13px'
+  const label = el('label', 'field', 'Tên file: ')
   const nameInput = el('input')
   nameInput.type = 'text'
   nameInput.value = state.pdfFileName
   nameInput.size = 26
-  nameInput.style.padding = '6px 8px'
   nameInput.oninput = () => {
     state = { ...state, pdfFileName: nameInput.value }
     scheduleSave()
@@ -552,13 +549,13 @@ function renderExportSection(): HTMLElement {
   label.appendChild(nameInput)
   label.append('.pdf')
 
-  const exportBtn = el('button', 'primary', 'Xuất PDF')
+  const exportBtn = iconButton('download', 'Xuất PDF', 'primary')
   exportBtn.disabled = pairs.length === 0
   exportBtn.onclick = async () => {
     flushPendingReparse()
     exportBtn.disabled = true
-    const original = exportBtn.textContent
-    exportBtn.textContent = 'Đang dựng PDF...'
+    const originalLabel = exportBtn.querySelector('span')
+    if (originalLabel) originalLabel.textContent = 'Đang dựng PDF...'
     try {
       const fresh = buildMapping(state.summary, state.images)
       const { blob, failed } = await buildPdf(fresh.pairs)
@@ -575,7 +572,7 @@ function renderExportSection(): HTMLElement {
     } catch (error) {
       window.alert('Xuất PDF thất bại: ' + (error instanceof Error ? error.message : String(error)))
     } finally {
-      exportBtn.textContent = original
+      if (originalLabel) originalLabel.textContent = 'Xuất PDF'
       exportBtn.disabled = false
     }
   }
@@ -583,14 +580,14 @@ function renderExportSection(): HTMLElement {
   bar.append(label, exportBtn)
   section.appendChild(bar)
 
-  const note = el(
-    'div',
-    pairs.length === 0 ? 'warn' : 'status-ok',
-    pairs.length === 0
-      ? 'Chưa xuất được — cần dán bảng Summary có ít nhất một dòng khác Cash.'
-      : `File PDF sẽ có ${pairs.length} trang. Các dòng Cash không sinh trang.`,
+  const canExport = pairs.length > 0
+  const statusLine = note(
+    canExport ? 'ok' : 'warn',
+    canExport
+      ? `File PDF sẽ có ${pairs.length} trang. Các dòng Cash không sinh trang.`
+      : 'Chưa xuất được — cần dán bảng Summary có ít nhất một dòng khác Cash.',
   )
-  section.appendChild(note)
+  section.appendChild(statusLine)
 
   return section
 }
