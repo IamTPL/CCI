@@ -143,7 +143,7 @@ hiện tại nằm quá xa phía dưới. Đây là thay đổi bố cục duy n
 
 ## 5. Icon
 
-Tám icon, vẽ tay, viewBox `0 0 16 16`, nét `stroke="currentColor"` `stroke-width="1.75"`,
+Tám icon, vẽ tay, viewBox `0 0 16 16`, nét `stroke="currentColor"` `stroke-width="1.6"`,
 `fill="none"`, bo đầu nét tròn. Kích thước hiển thị 16px, căn giữa theo chữ.
 
 `folder` · `image` · `plus` · `upload` · `download` · `check-circle` · `alert` · `close`
