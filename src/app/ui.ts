@@ -8,6 +8,7 @@ import {
   filesFromDataTransfer,
   newId,
 } from './image-intake'
+import { buildPdf } from './pdf-builder'
 
 export function createEmptyState(): AppState {
   const now = new Date()
@@ -318,6 +319,76 @@ function renderImagesSection(): HTMLElement {
   return section
 }
 
+function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  // Give the browser a moment to start the download before dropping the URL.
+  setTimeout(() => URL.revokeObjectURL(url), 30_000)
+}
+
+function sanitiseFileName(name: string): string {
+  const cleaned = name.replace(/[\\/:*?"<>|]/g, '_').trim()
+  return cleaned === '' ? 'Checks' : cleaned
+}
+
+function renderExportSection(): HTMLElement {
+  const section = el('section')
+  section.appendChild(el('h2', undefined, 'Bước 3 — Xuất PDF'))
+
+  const { pairs } = buildMapping(state.summary, state.images)
+
+  const bar = el('div', 'toolbar')
+  const label = el('label', undefined, 'Tên file: ')
+  label.style.fontSize = '13px'
+  const nameInput = el('input')
+  nameInput.type = 'text'
+  nameInput.value = state.pdfFileName
+  nameInput.size = 26
+  nameInput.style.padding = '6px 8px'
+  nameInput.oninput = () => {
+    state = { ...state, pdfFileName: nameInput.value }
+  }
+  label.appendChild(nameInput)
+  label.append('.pdf')
+
+  const exportBtn = el('button', 'primary', 'Xuất PDF')
+  exportBtn.disabled = pairs.length === 0
+  exportBtn.onclick = async () => {
+    exportBtn.disabled = true
+    const original = exportBtn.textContent
+    exportBtn.textContent = 'Đang dựng PDF...'
+    try {
+      const fresh = buildMapping(state.summary, state.images)
+      const blob = await buildPdf(fresh.pairs)
+      downloadBlob(blob, `${sanitiseFileName(state.pdfFileName)}.pdf`)
+    } catch (error) {
+      window.alert('Xuất PDF thất bại: ' + (error instanceof Error ? error.message : String(error)))
+    } finally {
+      exportBtn.textContent = original
+      exportBtn.disabled = false
+    }
+  }
+
+  bar.append(label, exportBtn)
+  section.appendChild(bar)
+
+  const note = el(
+    'div',
+    pairs.length === 0 ? 'warn' : 'status-ok',
+    pairs.length === 0
+      ? 'Chưa xuất được — cần dán bảng Summary có ít nhất một dòng khác Cash.'
+      : `File PDF sẽ có ${pairs.length} trang. Các dòng Cash không sinh trang.`,
+  )
+  section.appendChild(note)
+
+  return section
+}
+
 function render(): void {
   if (!appRoot) return
 
@@ -330,6 +401,7 @@ function render(): void {
   appRoot.appendChild(el('h1', undefined, 'Công cụ tổng hợp ảnh Check → PDF'))
   appRoot.appendChild(renderSummarySection())
   appRoot.appendChild(renderImagesSection())
+  appRoot.appendChild(renderExportSection())
 
   if (activeIsTextarea) {
     const textarea = appRoot.querySelector('textarea')
