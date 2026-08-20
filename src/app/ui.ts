@@ -385,7 +385,8 @@ function renderCard(
   }
   card.appendChild(meta)
 
-  const del = el('button', 'del', '×')
+  const del = el('button', 'del')
+  del.appendChild(icon('close'))
   del.title = 'Xoá'
   del.onclick = (e) => {
     e.stopPropagation()
@@ -441,15 +442,14 @@ function renderImagesSection(): HTMLElement {
     fileInput.value = ''
   }
 
-  const folderBtn = el('button', undefined, 'Chọn folder')
+  const folderBtn = iconButton('folder', 'Chọn folder')
   folderBtn.onclick = () => folderInput.click()
-  const fileBtn = el('button', undefined, 'Chọn file ảnh')
+  const fileBtn = iconButton('image', 'Chọn file ảnh')
   fileBtn.onclick = () => fileInput.click()
-  const gapBtn = el('button', undefined, 'Chèn ô trống vào cuối')
+  const gapBtn = iconButton('plus', 'Chèn ô trống vào cuối')
   gapBtn.onclick = () => setImages(insertGap(state.images, state.images.length, newId()))
 
-  const sortLabel = el('label', undefined, 'Sắp xếp ảnh trong folder theo: ')
-  sortLabel.style.fontSize = '13px'
+  const sortLabel = el('label', 'field', 'Sắp xếp ảnh trong folder theo: ')
   const sortSelect = el('select')
   for (const [value, text] of [
     ['name', 'Tên file'],
@@ -469,10 +469,11 @@ function renderImagesSection(): HTMLElement {
   bar.append(folderBtn, fileBtn, gapBtn, sortLabel, folderInput, fileInput)
   section.appendChild(bar)
 
-  const dropzone = el(
-    'div',
-    'dropzone',
-    'Kéo-thả folder hoặc ảnh vào đây · hoặc chụp bằng Win+Shift+S rồi bấm Ctrl+V',
+  const dropzone = el('div', 'dropzone')
+  dropzone.appendChild(icon('upload'))
+  dropzone.appendChild(
+    el('span', undefined,
+      'Kéo-thả folder hoặc ảnh vào đây · hoặc chụp bằng Win+Shift+S rồi bấm Ctrl+V'),
   )
   dropzone.addEventListener('dragover', (e) => {
     // A card being reordered also fires dragover here, since the dropzone sits
@@ -499,7 +500,7 @@ function renderImagesSection(): HTMLElement {
   section.appendChild(dropzone)
 
   const { pairs, warnings, extraImages } = buildMapping(state.summary, state.images)
-  for (const w of warnings) section.appendChild(el('div', 'warn', w))
+  for (const w of warnings) section.appendChild(note('warn', w))
 
   const extraIds = new Set(extraImages.map((x) => x.id))
   const grid = el('div', 'grid')
@@ -511,7 +512,7 @@ function renderImagesSection(): HTMLElement {
     grid.appendChild(renderCard(entry, i, extraIds.has(entry.id), info))
   })
   if (state.images.length === 0) {
-    grid.appendChild(el('div', 'warn', 'Chưa có ảnh nào.'))
+    grid.appendChild(note('warn', 'Chưa có ảnh nào.'))
   }
   section.appendChild(grid)
 
