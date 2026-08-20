@@ -63,10 +63,32 @@ function asciiOnly(text: string): string {
   return text.replace(/[^\x20-\x7E]/g, '')
 }
 
-export async function buildPdf(pairs: readonly MappedPair[]): Promise<Blob> {
+export type PdfFailure = { itemNo: string; fileName: string }
+export type PdfResult = { blob: Blob; failed: PdfFailure[] }
+
+function drawPlaceholder(
+  doc: jsPDF,
+  geo: typeof LETTER_PORTRAIT,
+  area: ReturnType<typeof imageArea>,
+  text: string,
+): void {
+  doc.setFont('helvetica', 'italic')
+  doc.setFontSize(12)
+  doc.setTextColor(150, 150, 150)
+  doc.text(text, geo.pageWidth / 2, area.y + area.height / 2, { align: 'center' })
+  doc.setTextColor(0, 0, 0)
+}
+
+/**
+ * Resolves even when individual images fail to decode: a truncated PNG must not
+ * throw away a multi-minute 33-page export. Those pages get a placeholder and
+ * the caller is handed the list so it can tell the user which ones to redo.
+ */
+export async function buildPdf(pairs: readonly MappedPair[]): Promise<PdfResult> {
   const geo = LETTER_PORTRAIT
   const area = imageArea(geo)
   const doc = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait' })
+  const failed: PdfFailure[] = []
 
   for (let i = 0; i < pairs.length; i++) {
     const pair = pairs[i]
@@ -96,15 +118,17 @@ export async function buildPdf(pairs: readonly MappedPair[]): Promise<Blob> {
     doc.line(geo.margin, ruleY, geo.pageWidth - geo.margin, ruleY)
 
     if (pair.image && pair.image.kind === 'image') {
-      const encoded = await encodeImageForPdf(pair.image.blob)
-      const rect = fitImage(encoded.width, encoded.height, area)
-      doc.addImage(encoded.dataUrl, 'JPEG', rect.x, rect.y, rect.width, rect.height)
+      const image = pair.image
+      try {
+        const encoded = await encodeImageForPdf(image.blob)
+        const rect = fitImage(encoded.width, encoded.height, area)
+        doc.addImage(encoded.dataUrl, 'JPEG', rect.x, rect.y, rect.width, rect.height)
+      } catch {
+        failed.push({ itemNo: pair.row.itemNo, fileName: image.fileName })
+        drawPlaceholder(doc, geo, area, 'Image unreadable')
+      }
     } else {
-      doc.setFont('helvetica', 'italic')
-      doc.setFontSize(12)
-      doc.setTextColor(150, 150, 150)
-      doc.text('No image', geo.pageWidth / 2, area.y + area.height / 2, { align: 'center' })
-      doc.setTextColor(0, 0, 0)
+      drawPlaceholder(doc, geo, area, 'No image')
     }
 
     doc.setFont('helvetica', 'normal')
@@ -119,5 +143,5 @@ export async function buildPdf(pairs: readonly MappedPair[]): Promise<Blob> {
     doc.setTextColor(0, 0, 0)
   }
 
-  return doc.output('blob')
+  return { blob: doc.output('blob'), failed }
 }

@@ -85,11 +85,20 @@ export async function probeStorage(): Promise<boolean> {
   )
 }
 
+/**
+ * Releases ship as a new emailed HTML file, so a v2 bundle will meet a record
+ * written by v1 with no upgrade path in between. Stamping the format lets the
+ * newer build recognise a shape it cannot read and start clean instead of
+ * handing a malformed object to the UI.
+ */
+type StoredState = { format: number; state: AppState }
+
 /** Never throws. Returns false when the write did not land. */
 export async function saveState(state: AppState): Promise<boolean> {
   try {
     const db = await openDb()
-    await runTx(db, 'readwrite', (s) => s.put(state, STATE_KEY))
+    const stored: StoredState = { format: SESSION_FORMAT, state }
+    await runTx(db, 'readwrite', (s) => s.put(stored, STATE_KEY))
     db.close()
     return true
   } catch {
@@ -102,9 +111,13 @@ export async function loadState(): Promise<AppState | null> {
     (async () => {
       try {
         const db = await openDb()
-        const value = await runTx<AppState | undefined>(db, 'readonly', (s) => s.get(STATE_KEY))
+        const value = await runTx<unknown>(db, 'readonly', (s) => s.get(STATE_KEY))
         db.close()
-        return value ?? null
+        if (typeof value !== 'object' || value === null) return null
+        const stored = value as Partial<StoredState>
+        if (stored.format !== SESSION_FORMAT) return null
+        if (typeof stored.state !== 'object' || stored.state === null) return null
+        return stored.state
       } catch {
         return null
       }

@@ -2,6 +2,8 @@ import type { AppState, CheckImage, ImageEntry, SortMode } from '../core/types'
 import { parseSummary } from '../core/summary-parser'
 import { appendBatch, appendOne, insertGap, removeById, moveEntry } from '../core/image-store'
 import { buildMapping } from '../core/mapping'
+import { sanitiseFileName } from '../core/file-name'
+import { shouldTakeClipboardImage } from '../core/clipboard-routing'
 import {
   entriesFromFiles,
   imagesFromClipboard,
@@ -322,7 +324,13 @@ function renderImagesSection(): HTMLElement {
     e.preventDefault()
     dropzone.classList.remove('hot')
     if (!e.dataTransfer) return
-    const files = await filesFromDataTransfer(e.dataTransfer)
+    const { files, skipped } = await filesFromDataTransfer(e.dataTransfer)
+    if (skipped > 0) {
+      window.alert(
+        `Có ${skipped} file trong thư mục không đọc được và đã bị bỏ qua. ` +
+          'Hãy kiểm tra lại số ảnh trước khi xuất PDF.',
+      )
+    }
     await addFilesAsBatch(files, 'drop')
   })
   section.appendChild(dropzone)
@@ -359,11 +367,6 @@ function downloadBlob(blob: Blob, fileName: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }
 
-function sanitiseFileName(name: string): string {
-  const cleaned = name.replace(/[\\/:*?"<>|]/g, '_').trim()
-  return cleaned === '' ? 'Checks' : cleaned
-}
-
 function renderExportSection(): HTMLElement {
   const section = el('section')
   section.appendChild(el('h2', undefined, 'Bước 3 — Xuất PDF'))
@@ -392,8 +395,17 @@ function renderExportSection(): HTMLElement {
     exportBtn.textContent = 'Đang dựng PDF...'
     try {
       const fresh = buildMapping(state.summary, state.images)
-      const blob = await buildPdf(fresh.pairs)
+      const { blob, failed } = await buildPdf(fresh.pairs)
       downloadBlob(blob, `${sanitiseFileName(state.pdfFileName)}.pdf`)
+      if (failed.length > 0) {
+        // The PDF is still worth keeping; the user only needs to know which
+        // pages to redo, and the file name is the only handle they have.
+        const list = failed.map((f) => `Item #${f.itemNo} (${f.fileName})`).join(', ')
+        window.alert(
+          `PDF đã xuất nhưng ${failed.length} ảnh không đọc được, ` +
+            `các trang đó ghi "Image unreadable": ${list}`,
+        )
+      }
     } catch (error) {
       window.alert('Xuất PDF thất bại: ' + (error instanceof Error ? error.message : String(error)))
     } finally {
@@ -501,14 +513,25 @@ export async function mountApp(root: HTMLElement, initial: AppState): Promise<vo
   appRoot = root
   state = initial
 
-  storageWorks = await probeStorage()
-  if (storageWorks) {
-    const restored = await loadState()
-    if (restored && (restored.summary.length > 0 || restored.images.length > 0)) {
-      state = restored
+  // A corrupt or unreadable record must not cost the user the whole page: a
+  // throw here would skip render() and leave <div id="app"> empty, with no
+  // reset button to reach. Fall back to an empty session instead.
+  try {
+    storageWorks = await probeStorage()
+    if (storageWorks) {
+      const restored = await loadState()
+      if (restored && (restored.summary.length > 0 || restored.images.length > 0)) {
+        state = restored
+      }
     }
+  } catch {
+    storageWorks = false
+    state = createEmptyState()
   }
 
+  // The paste handler must stay synchronous so preventDefault() lands before
+  // the browser acts, and imagesFromClipboard must be called un-awaited so the
+  // event's DataTransfer is still alive when getAsFile() runs inside it.
   document.addEventListener('paste', (event) => {
     const data = event.clipboardData
     if (!data) return
@@ -516,12 +539,8 @@ export async function mountApp(root: HTMLElement, initial: AppState): Promise<vo
     const hasImage = Array.from(data.items).some(
       (item) => item.kind === 'file' && item.type.startsWith('image/'),
     )
-    if (!hasImage) return
-
-    // When the caret is in the Summary box and the clipboard also carries text,
-    // the text is what the user meant. The textarea handler owns that case.
     const inTextarea = (event.target as HTMLElement | null)?.tagName === 'TEXTAREA'
-    if (inTextarea && data.getData('text/plain').trim() !== '') return
+    if (!shouldTakeClipboardImage(hasImage, inTextarea, data.getData('text/plain'))) return
 
     event.preventDefault()
 
@@ -532,6 +551,11 @@ export async function mountApp(root: HTMLElement, initial: AppState): Promise<vo
       setImages(next)
     })
   })
+
+  // Chrome navigates to a dropped file by default. Anywhere that is not a real
+  // drop target must eat the event, or a near-miss throws the session away.
+  document.addEventListener('dragover', (event) => event.preventDefault())
+  document.addEventListener('drop', (event) => event.preventDefault())
 
   window.addEventListener('beforeunload', (event) => {
     if (!hasUnsavedWork()) return

@@ -104,21 +104,27 @@ function readAllEntries(reader: FileSystemDirectoryReader): Promise<FileSystemEn
   })
 }
 
-async function walkEntry(entry: FileSystemEntry, out: File[]): Promise<void> {
+type WalkResult = { files: File[]; skipped: number }
+
+async function walkEntry(entry: FileSystemEntry, out: WalkResult): Promise<void> {
   if (entry.isFile) {
     const fileEntry = entry as FileSystemFileEntry
     const file = await new Promise<File | null>((resolve) => {
       fileEntry.file((f) => resolve(f), () => resolve(null))
     })
-    if (file) {
-      // fullPath looks like "/Bank Checks/check (1).png"; strip the leading slash
-      // so sorting sees the same shape webkitRelativePath produces.
-      Object.defineProperty(file, 'webkitRelativePath', {
-        value: entry.fullPath.replace(/^\//, ''),
-        configurable: true,
-      })
-      out.push(file)
+    if (!file) {
+      // The OS refused to hand the browser this file. Dropping it silently
+      // would shorten the batch and shift every later pairing, so count it.
+      out.skipped++
+      return
     }
+    // fullPath looks like "/Bank Checks/check (1).png"; strip the leading slash
+    // so sorting sees the same shape webkitRelativePath produces.
+    Object.defineProperty(file, 'webkitRelativePath', {
+      value: entry.fullPath.replace(/^\//, ''),
+      configurable: true,
+    })
+    out.files.push(file)
     return
   }
   if (entry.isDirectory) {
@@ -128,7 +134,9 @@ async function walkEntry(entry: FileSystemEntry, out: File[]): Promise<void> {
   }
 }
 
-export async function filesFromDataTransfer(data: DataTransfer): Promise<File[]> {
+/** `skipped` counts files the OS would not let the browser open, so the caller
+ *  can warn instead of letting the batch quietly come up short. */
+export async function filesFromDataTransfer(data: DataTransfer): Promise<WalkResult> {
   const entries: FileSystemEntry[] = []
   for (const item of Array.from(data.items)) {
     if (item.kind !== 'file') continue
@@ -136,9 +144,9 @@ export async function filesFromDataTransfer(data: DataTransfer): Promise<File[]>
     if (entry) entries.push(entry)
   }
 
-  if (entries.length === 0) return Array.from(data.files)
+  if (entries.length === 0) return { files: Array.from(data.files), skipped: 0 }
 
-  const out: File[] = []
+  const out: WalkResult = { files: [], skipped: 0 }
   for (const entry of entries) await walkEntry(entry, out)
   return out
 }
