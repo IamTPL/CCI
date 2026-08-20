@@ -67,3 +67,38 @@ Ghi sai một kết quả ở đây nguy hiểm hơn là để trống, vì ngư
 - Ghi ngày làm và tên máy đã test ở đầu file này.
 - Cập nhật `docs/superpowers/plans/2026-08-20-spike-ket-qua.md` cùng lúc — nó vẫn ghi
   `CHƯA CHẠY` ở mọi mục và cần chạy trên đúng máy, đúng buổi với checklist này.
+
+---
+
+## Phụ lục — những chỗ 15 mục trên KHÔNG chạm tới
+
+Đợt review cuối chỉ ra một số đường code chưa từng chạy mà checklist này vẫn bỏ sót.
+Không bắt buộc, nhưng nếu còn thời gian thì đây là chỗ đáng thử nhất, xếp theo mức rủi ro.
+
+**1. Thả file trượt ra ngoài khung nét đứt.** Kéo một file ảnh rồi cố tình thả vào
+tiêu đề trang hoặc vào giữa một thẻ ảnh, thay vì vào khung nét đứt. Trình duyệt
+không được phép chuyển trang đi (mất sạch phiên làm việc), và cũng không được
+thêm ảnh nào vào lưới — chỉ đơn giản là không có gì xảy ra.
+
+**2. Ảnh hỏng khi xuất PDF.** Bỏ một file `.png` rỗng (0 byte) hoặc bị cắt cụt vào
+folder rồi import và xuất PDF. Kỳ vọng: PDF **vẫn tải về được**, trang tương ứng
+ghi `Image unreadable`, và có thông báo tiếng Việt cho biết Item nào bị lỗi.
+Không được mất cả file PDF chỉ vì một ảnh hỏng.
+
+**3. Folder có file bị Windows khoá.** Nếu tạo được tình huống này (file đang mở bởi
+chương trình khác), **kéo-thả** folder đó vào công cụ — không dùng nút `Chọn folder`,
+vì chỉ đường kéo-thả mới đếm được. Kỳ vọng: có cảnh báo cho biết bao nhiêu file bị
+bỏ qua, để không âm thầm thiếu ảnh.
+
+**4. Gõ tay vào ô Summary thay vì dán.** Mọi mục trên đều dùng `Ctrl+V`. Thử click vào
+ô Summary và sửa tay vài ký tự khi lưới đang có 30+ ảnh: xem có giật lag rõ không,
+và ô có bị nhảy vị trí cuộn mỗi khi gõ không. Sau đó gõ ký tự cuối rồi bấm `Xuất PDF`
+ngay lập tức — PDF phải phản ánh nội dung vừa gõ, không phải nội dung trước đó.
+
+**5. Đổi kiểu sắp xếp ngay trong hộp thoại xác nhận.** Mục 3 và 4 đổi kiểu sắp xếp ở
+thanh công cụ *trước khi* chọn folder. Thử đổi ngay *trong* hộp thoại: danh sách xem
+trước phải đổi thứ tự tại chỗ, và thứ tự thẻ nối vào lưới phải khớp đúng danh sách
+đang hiện lúc bấm xác nhận.
+
+**6. Bản ghi phiên hỏng.** Không kiểm tra được bằng thao tác thường — cần sửa dữ liệu
+lưu trữ bằng công cụ dành cho lập trình viên. Bỏ qua, chỉ ghi ở đây cho đầy đủ.
