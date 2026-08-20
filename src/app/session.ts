@@ -27,8 +27,16 @@ function runTx<T>(
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, mode)
     const request = work(tx.objectStore(STORE))
-    request.onsuccess = () => resolve(request.result)
+    let result: T | undefined
+
+    // onsuccess means the request produced a value, not that it is durable.
+    // Only oncomplete guarantees the transaction actually committed, so a
+    // rollback after a successful request is reported as the failure it is.
+    request.onsuccess = () => {
+      result = request.result
+    }
     request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'))
+    tx.oncomplete = () => resolve(result as T)
     tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'))
     tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction aborted'))
   })
