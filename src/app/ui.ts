@@ -1,5 +1,13 @@
-import type { AppState } from '../core/types'
+import type { AppState, CheckImage, ImageEntry, SortMode } from '../core/types'
 import { parseSummary } from '../core/summary-parser'
+import { appendBatch, appendOne, insertGap, removeById, moveEntry } from '../core/image-store'
+import { buildMapping } from '../core/mapping'
+import {
+  entriesFromFiles,
+  imagesFromClipboard,
+  filesFromDataTransfer,
+  newId,
+} from './image-intake'
 
 export function createEmptyState(): AppState {
   const now = new Date()
@@ -28,6 +36,32 @@ function el<K extends keyof HTMLElementTagNameMap>(
   if (className) node.className = className
   if (text !== undefined) node.textContent = text
   return node
+}
+
+const thumbUrls = new Map<string, string>()
+
+function thumbUrl(entry: ImageEntry): string {
+  const cached = thumbUrls.get(entry.id)
+  if (cached) return cached
+  const url = URL.createObjectURL(entry.blob)
+  thumbUrls.set(entry.id, url)
+  return url
+}
+
+function releaseUnusedThumbs(images: readonly CheckImage[]): void {
+  const live = new Set(images.map((x) => x.id))
+  for (const [id, url] of thumbUrls) {
+    if (!live.has(id)) {
+      URL.revokeObjectURL(url)
+      thumbUrls.delete(id)
+    }
+  }
+}
+
+function setImages(next: CheckImage[]): void {
+  state = { ...state, images: next }
+  releaseUnusedThumbs(next)
+  render()
 }
 
 function summaryStatusText(): string {
@@ -66,6 +100,217 @@ function renderSummarySection(): HTMLElement {
   return section
 }
 
+function confirmBatch(entries: ImageEntry[], folderLabel: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const dialog = el('dialog')
+    dialog.appendChild(
+      el('h3', undefined, `Xác nhận ${entries.length} ảnh từ "${folderLabel}"`),
+    )
+    dialog.appendChild(
+      el(
+        'p',
+        undefined,
+        'Kiểm tra thứ tự dưới đây. Các ảnh sẽ được nối vào cuối danh sách hiện tại.',
+      ),
+    )
+
+    const list = el('ol')
+    for (const entry of entries) list.appendChild(el('li', undefined, entry.fileName))
+    dialog.appendChild(list)
+
+    const bar = el('div', 'toolbar')
+    bar.style.marginTop = '14px'
+    bar.style.justifyContent = 'flex-end'
+    const cancel = el('button', undefined, 'Huỷ')
+    const ok = el('button', 'primary', 'Thêm vào cuối danh sách')
+    bar.append(cancel, ok)
+    dialog.appendChild(bar)
+
+    const close = (result: boolean): void => {
+      dialog.close()
+      dialog.remove()
+      resolve(result)
+    }
+    cancel.onclick = () => close(false)
+    ok.onclick = () => close(true)
+    dialog.addEventListener('cancel', (e) => {
+      e.preventDefault()
+      close(false)
+    })
+
+    document.body.appendChild(dialog)
+    dialog.showModal()
+  })
+}
+
+async function addFilesAsBatch(files: File[], source: 'folder' | 'files' | 'drop'): Promise<void> {
+  const entries = await entriesFromFiles(files, source, state.folderSortMode)
+  if (entries.length === 0) {
+    window.alert('Không tìm thấy file ảnh nào.')
+    return
+  }
+  const first = entries[0]?.fileName ?? ''
+  const label = first.includes('/') ? first.split('/')[0]! : `${entries.length} ảnh đã chọn`
+  if (await confirmBatch(entries, label)) {
+    setImages(appendBatch(state.images, entries))
+  }
+}
+
+type CardInfo = { itemNo: string; numberNo: string; amountRaw: string }
+
+function renderCard(
+  entry: CheckImage,
+  index: number,
+  isExtra: boolean,
+  info: CardInfo | null,
+): HTMLElement {
+  const card = el('div', isExtra ? 'card extra' : 'card')
+  card.draggable = true
+  card.dataset['index'] = String(index)
+
+  card.appendChild(el('div', 'seq', `${index + 1}`))
+
+  if (entry.kind === 'image') {
+    const img = el('img')
+    img.src = thumbUrl(entry)
+    img.alt = entry.fileName
+    img.title = entry.fileName
+    card.appendChild(img)
+  } else {
+    card.appendChild(el('div', 'gapbox', 'Ô trống'))
+  }
+
+  const meta = el('div', 'meta')
+  if (info) {
+    meta.innerHTML =
+      `<b>Item #${info.itemNo}</b><br>Check #${info.numberNo}<br>${info.amountRaw}`
+  } else {
+    meta.textContent = 'Không dùng đến'
+  }
+  card.appendChild(meta)
+
+  const del = el('button', 'del', '×')
+  del.title = 'Xoá'
+  del.onclick = (e) => {
+    e.stopPropagation()
+    setImages(removeById(state.images, entry.id))
+  }
+  card.appendChild(del)
+
+  card.addEventListener('dragstart', (e) => {
+    e.dataTransfer?.setData('text/x-card-index', String(index))
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
+  })
+  card.addEventListener('dragover', (e) => {
+    if (!e.dataTransfer?.types.includes('text/x-card-index')) return
+    e.preventDefault()
+    card.classList.add('dragover')
+  })
+  card.addEventListener('dragleave', () => card.classList.remove('dragover'))
+  card.addEventListener('drop', (e) => {
+    const raw = e.dataTransfer?.getData('text/x-card-index')
+    card.classList.remove('dragover')
+    if (raw === undefined || raw === '') return
+    e.preventDefault()
+    e.stopPropagation()
+    setImages(moveEntry(state.images, Number(raw), index))
+  })
+
+  return card
+}
+
+function renderImagesSection(): HTMLElement {
+  const section = el('section')
+  section.appendChild(el('h2', undefined, 'Bước 2 — Thêm ảnh check'))
+
+  const bar = el('div', 'toolbar')
+
+  const folderInput = el('input')
+  folderInput.type = 'file'
+  folderInput.multiple = true
+  folderInput.setAttribute('webkitdirectory', '')
+  folderInput.style.display = 'none'
+  folderInput.onchange = async () => {
+    await addFilesAsBatch(Array.from(folderInput.files ?? []), 'folder')
+    folderInput.value = ''
+  }
+
+  const fileInput = el('input')
+  fileInput.type = 'file'
+  fileInput.multiple = true
+  fileInput.accept = 'image/*'
+  fileInput.style.display = 'none'
+  fileInput.onchange = async () => {
+    await addFilesAsBatch(Array.from(fileInput.files ?? []), 'files')
+    fileInput.value = ''
+  }
+
+  const folderBtn = el('button', undefined, 'Chọn folder')
+  folderBtn.onclick = () => folderInput.click()
+  const fileBtn = el('button', undefined, 'Chọn file ảnh')
+  fileBtn.onclick = () => fileInput.click()
+  const gapBtn = el('button', undefined, 'Chèn ô trống vào cuối')
+  gapBtn.onclick = () => setImages(insertGap(state.images, state.images.length, newId()))
+
+  const sortLabel = el('label', undefined, 'Sắp xếp ảnh trong folder theo: ')
+  sortLabel.style.fontSize = '13px'
+  const sortSelect = el('select')
+  for (const [value, text] of [
+    ['name', 'Tên file'],
+    ['date', 'Ngày tải về (cũ → mới)'],
+  ] as const) {
+    const opt = el('option', undefined, text)
+    opt.value = value
+    sortSelect.appendChild(opt)
+  }
+  sortSelect.value = state.folderSortMode
+  sortSelect.onchange = () => {
+    state = { ...state, folderSortMode: sortSelect.value as SortMode }
+  }
+  sortLabel.appendChild(sortSelect)
+
+  bar.append(folderBtn, fileBtn, gapBtn, sortLabel, folderInput, fileInput)
+  section.appendChild(bar)
+
+  const dropzone = el(
+    'div',
+    'dropzone',
+    'Kéo-thả folder hoặc ảnh vào đây · hoặc chụp bằng Win+Shift+S rồi bấm Ctrl+V',
+  )
+  dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault()
+    dropzone.classList.add('hot')
+  })
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('hot'))
+  dropzone.addEventListener('drop', async (e) => {
+    e.preventDefault()
+    dropzone.classList.remove('hot')
+    if (!e.dataTransfer) return
+    const files = await filesFromDataTransfer(e.dataTransfer)
+    await addFilesAsBatch(files, 'drop')
+  })
+  section.appendChild(dropzone)
+
+  const { pairs, warnings, extraImages } = buildMapping(state.summary, state.images)
+  for (const w of warnings) section.appendChild(el('div', 'warn', w))
+
+  const extraIds = new Set(extraImages.map((x) => x.id))
+  const grid = el('div', 'grid')
+  state.images.forEach((entry, i) => {
+    const pair = pairs[i]
+    const info: CardInfo | null = pair
+      ? { itemNo: pair.row.itemNo, numberNo: pair.row.numberNo, amountRaw: pair.row.amountRaw }
+      : null
+    grid.appendChild(renderCard(entry, i, extraIds.has(entry.id), info))
+  })
+  if (state.images.length === 0) {
+    grid.appendChild(el('div', 'warn', 'Chưa có ảnh nào.'))
+  }
+  section.appendChild(grid)
+
+  return section
+}
+
 function render(): void {
   if (!appRoot) return
 
@@ -77,6 +322,7 @@ function render(): void {
   appRoot.replaceChildren()
   appRoot.appendChild(el('h1', undefined, 'Công cụ tổng hợp ảnh Check → PDF'))
   appRoot.appendChild(renderSummarySection())
+  appRoot.appendChild(renderImagesSection())
 
   if (activeIsTextarea) {
     const textarea = appRoot.querySelector('textarea')
@@ -90,5 +336,17 @@ function render(): void {
 export function mountApp(root: HTMLElement, initial: AppState): void {
   appRoot = root
   state = initial
+
+  document.addEventListener('paste', async (event) => {
+    // The summary textarea owns its own paste handler; do not steal text from it.
+    if ((event.target as HTMLElement | null)?.tagName === 'TEXTAREA') return
+    const entries = await imagesFromClipboard(event.clipboardData)
+    if (entries.length === 0) return
+    event.preventDefault()
+    let next = state.images
+    for (const entry of entries) next = appendOne(next, entry)
+    setImages(next)
+  })
+
   render()
 }
