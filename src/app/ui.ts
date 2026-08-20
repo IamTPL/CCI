@@ -126,6 +126,7 @@ function renderSummarySection(): HTMLElement {
     state = { ...state, summaryText: textarea.value }
     window.clearTimeout(reparseTimer)
     reparseTimer = window.setTimeout(() => {
+      reparseTimer = undefined
       state = { ...state, summary: parseSummary(state.summaryText) }
       render()
     }, 300)
@@ -139,6 +140,18 @@ function renderSummarySection(): HTMLElement {
   section.appendChild(status)
 
   return section
+}
+
+/**
+ * The Summary reparse is debounced, so a click that lands inside the window
+ * would otherwise act on the previous parse — a PDF built from stale rows
+ * looks correct and is not caught anywhere downstream.
+ */
+function flushPendingReparse(): void {
+  if (reparseTimer === undefined) return
+  window.clearTimeout(reparseTimer)
+  reparseTimer = undefined
+  state = { ...state, summary: parseSummary(state.summaryText) }
 }
 
 /**
@@ -464,6 +477,7 @@ function renderExportSection(): HTMLElement {
   const exportBtn = el('button', 'primary', 'Xuất PDF')
   exportBtn.disabled = pairs.length === 0
   exportBtn.onclick = async () => {
+    flushPendingReparse()
     exportBtn.disabled = true
     const original = exportBtn.textContent
     exportBtn.textContent = 'Đang dựng PDF...'
@@ -520,6 +534,7 @@ function renderSessionBanner(): HTMLElement {
 
   const saveBtn = el('button', undefined, 'Lưu phiên ra file')
   saveBtn.onclick = async () => {
+    flushPendingReparse()
     const blob = await exportSessionBlob(state)
     downloadBlob(blob, `${sanitiseFileName(state.pdfFileName)}.checksession.json`)
   }
