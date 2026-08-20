@@ -1,0 +1,123 @@
+import { jsPDF } from 'jspdf'
+import type { MappedPair } from '../core/types'
+import {
+  LETTER_PORTRAIT,
+  MAX_ENCODE_WIDTH,
+  imageArea,
+  fitImage,
+  encodeSize,
+} from '../core/pdf-layout'
+
+const JPEG_QUALITY = 0.85
+
+function loadBitmap(blob: Blob): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob)
+    const img = new Image()
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      resolve(img)
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('Không đọc được ảnh'))
+    }
+    img.src = url
+  })
+}
+
+export async function encodeImageForPdf(
+  blob: Blob,
+): Promise<{ dataUrl: string; width: number; height: number }> {
+  const img = await loadBitmap(blob)
+  const size = encodeSize(img.naturalWidth, img.naturalHeight, MAX_ENCODE_WIDTH)
+
+  const canvas = document.createElement('canvas')
+  canvas.width = size.width
+  canvas.height = size.height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Không tạo được canvas context')
+
+  // Bank screenshots may carry alpha; paint white so JPEG does not go black.
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, size.width, size.height)
+  ctx.drawImage(img, 0, 0, size.width, size.height)
+
+  return {
+    dataUrl: canvas.toDataURL('image/jpeg', JPEG_QUALITY),
+    width: size.width,
+    height: size.height,
+  }
+}
+
+/** PDF text is ASCII-only so the built-in Helvetica font is enough. */
+export function formatAmount(amount: number | null, raw: string): string {
+  if (amount === null) return raw.replace(/[^\x20-\x7E]/g, '')
+  return (
+    '$' +
+    amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  )
+}
+
+function asciiOnly(text: string): string {
+  return text.replace(/[^\x20-\x7E]/g, '')
+}
+
+export async function buildPdf(pairs: readonly MappedPair[]): Promise<Blob> {
+  const geo = LETTER_PORTRAIT
+  const area = imageArea(geo)
+  const doc = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'portrait' })
+
+  for (let i = 0; i < pairs.length; i++) {
+    const pair = pairs[i]
+    if (!pair) continue
+    if (i > 0) doc.addPage()
+
+    const headerBaseline = geo.margin + 14
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(12)
+    doc.setTextColor(0, 0, 0)
+    doc.text(`Item #${asciiOnly(pair.row.itemNo)}`, geo.margin, headerBaseline)
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(11)
+    doc.text(`Check #${asciiOnly(pair.row.numberNo)}`, geo.margin + 110, headerBaseline)
+    doc.text(
+      formatAmount(pair.row.amount, pair.row.amountRaw),
+      geo.pageWidth - geo.margin,
+      headerBaseline,
+      { align: 'right' },
+    )
+
+    doc.setDrawColor(190, 190, 190)
+    doc.setLineWidth(0.7)
+    const ruleY = geo.margin + geo.headerHeight - 10
+    doc.line(geo.margin, ruleY, geo.pageWidth - geo.margin, ruleY)
+
+    if (pair.image && pair.image.kind === 'image') {
+      const encoded = await encodeImageForPdf(pair.image.blob)
+      const rect = fitImage(encoded.width, encoded.height, area)
+      doc.addImage(encoded.dataUrl, 'JPEG', rect.x, rect.y, rect.width, rect.height)
+    } else {
+      doc.setFont('helvetica', 'italic')
+      doc.setFontSize(12)
+      doc.setTextColor(150, 150, 150)
+      doc.text('No image', geo.pageWidth / 2, area.y + area.height / 2, { align: 'center' })
+      doc.setTextColor(0, 0, 0)
+    }
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(9)
+    doc.setTextColor(130, 130, 130)
+    doc.text(
+      `Page ${i + 1} of ${pairs.length}`,
+      geo.pageWidth / 2,
+      geo.pageHeight - geo.margin + 6,
+      { align: 'center' },
+    )
+    doc.setTextColor(0, 0, 0)
+  }
+
+  return doc.output('blob')
+}
