@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf'
 import type { MappedPair } from '../core/types'
 import {
   LETTER_PORTRAIT,
-  MAX_ENCODE_WIDTH,
+  MAX_ENCODE_EDGE,
   imageArea,
   fitImage,
   encodeSize,
@@ -30,7 +30,7 @@ export async function encodeImageForPdf(
   blob: Blob,
 ): Promise<{ dataUrl: string; width: number; height: number }> {
   const img = await loadBitmap(blob)
-  const size = encodeSize(img.naturalWidth, img.naturalHeight, MAX_ENCODE_WIDTH)
+  const size = encodeSize(img.naturalWidth, img.naturalHeight, MAX_ENCODE_EDGE)
 
   const canvas = document.createElement('canvas')
   canvas.width = size.width
@@ -43,11 +43,13 @@ export async function encodeImageForPdf(
   ctx.fillRect(0, 0, size.width, size.height)
   ctx.drawImage(img, 0, 0, size.width, size.height)
 
-  return {
-    dataUrl: canvas.toDataURL('image/jpeg', JPEG_QUALITY),
-    width: size.width,
-    height: size.height,
-  }
+  const dataUrl = canvas.toDataURL('image/jpeg', JPEG_QUALITY)
+  // Drop the backing store now; 33 pages of full-size canvases in a tight loop
+  // is a lot of external memory the GC is slow to reclaim on its own.
+  canvas.width = 0
+  canvas.height = 0
+
+  return { dataUrl, width: size.width, height: size.height }
 }
 
 /** PDF text is ASCII-only so the built-in Helvetica font is enough. */
@@ -100,11 +102,17 @@ export async function buildPdf(pairs: readonly MappedPair[]): Promise<PdfResult>
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(12)
     doc.setTextColor(0, 0, 0)
-    doc.text(`Item #${asciiOnly(pair.row.itemNo)}`, geo.margin, headerBaseline)
+    const itemText = `Item #${asciiOnly(pair.row.itemNo)}`
+    doc.text(itemText, geo.margin, headerBaseline)
+    // itemNo comes straight from Excel and is free-form, so measure it in the
+    // font it was just drawn in. 110 pt keeps the common case exactly where it
+    // was; a long item number pushes the Check # column right instead of
+    // colliding with it.
+    const checkColumnX = geo.margin + Math.max(110, doc.getTextWidth(itemText) + 16)
 
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(11)
-    doc.text(`Check #${asciiOnly(pair.row.numberNo)}`, geo.margin + 110, headerBaseline)
+    doc.text(`Check #${asciiOnly(pair.row.numberNo)}`, checkColumnX, headerBaseline)
     doc.text(
       formatAmount(pair.row.amount, pair.row.amountRaw),
       geo.pageWidth - geo.margin,

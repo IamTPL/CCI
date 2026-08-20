@@ -18,7 +18,7 @@ export const LETTER_PORTRAIT: PageGeometry = {
 }
 
 /** Cap for the longest edge fed into the JPEG encoder, in pixels. */
-export const MAX_ENCODE_WIDTH = 1600
+export const MAX_ENCODE_EDGE = 1600
 
 export function imageArea(geo: PageGeometry): Rect {
   return {
@@ -45,15 +45,24 @@ export function fitImage(imgWidth: number, imgHeight: number, area: Rect): Rect 
   }
 }
 
+/**
+ * Caps the longer edge, whichever it is. Capping width alone let an
+ * 800 x 3000 portrait screenshot through at full height, drawn at 666 pt on
+ * the page — about 4.5x oversampled, inflating the PDF for no visible gain.
+ */
 export function encodeSize(
   width: number,
   height: number,
-  maxWidth: number,
+  maxEdge: number,
 ): { width: number; height: number } {
-  if (width <= maxWidth) return { width: Math.round(width), height: Math.round(height) }
-  const scale = maxWidth / width
-  return {
-    width: maxWidth,
-    height: Math.max(1, Math.round(height * scale)),
+  const longer = Math.max(width, height)
+  // Never upscale: an image already inside the cap keeps its natural pixels.
+  if (longer <= maxEdge) return { width: Math.round(width), height: Math.round(height) }
+  const scale = maxEdge / longer
+  // The shorter edge can round to 0 on an extreme aspect ratio; jsPDF and
+  // canvas both reject a zero dimension, so floor it at one pixel.
+  if (width >= height) {
+    return { width: maxEdge, height: Math.max(1, Math.round(height * scale)) }
   }
+  return { width: Math.max(1, Math.round(width * scale)), height: maxEdge }
 }

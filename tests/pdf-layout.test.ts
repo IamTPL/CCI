@@ -59,12 +59,37 @@ describe('fitImage', () => {
 })
 
 describe('encodeSize', () => {
-  it('caps the width and scales the height proportionally', () => {
+  it('caps the width of a landscape image and scales the height proportionally', () => {
     expect(encodeSize(3200, 1600, 1600)).toEqual({ width: 1600, height: 800 })
   })
 
-  it('leaves an image narrower than the cap untouched', () => {
+  it('leaves a landscape image inside the cap untouched', () => {
     expect(encodeSize(900, 450, 1600)).toEqual({ width: 900, height: 450 })
+  })
+
+  it('caps the height of a portrait image and scales the width proportionally', () => {
+    // The bug this replaces: 800 x 3000 passed straight through at full height
+    // and was drawn at 666 pt, roughly 4.5x oversampled.
+    expect(encodeSize(800, 3000, 1600)).toEqual({ width: 427, height: 1600 })
+  })
+
+  it('caps a portrait image whose height is exactly over the cap', () => {
+    expect(encodeSize(1600, 3200, 1600)).toEqual({ width: 800, height: 1600 })
+  })
+
+  it('leaves a portrait image inside the cap untouched', () => {
+    expect(encodeSize(450, 900, 1600)).toEqual({ width: 450, height: 900 })
+  })
+
+  it('never upscales an image smaller than the cap in either orientation', () => {
+    expect(encodeSize(10, 10, 1600)).toEqual({ width: 10, height: 10 })
+    expect(encodeSize(1600, 1600, 1600)).toEqual({ width: 1600, height: 1600 })
+  })
+
+  it('floors a sub-pixel width at 1 px for an extremely tall image', () => {
+    const r = encodeSize(1, 4000, 1600)
+    expect(r.height).toBe(1600)
+    expect(r.width).toBe(1)
   })
 
   it('rounds to whole pixels', () => {

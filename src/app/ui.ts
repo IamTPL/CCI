@@ -39,6 +39,7 @@ let state: AppState = createEmptyState()
 let appRoot: HTMLElement | null = null
 let storageWorks = false
 let saveTimer: number | undefined
+let reparseTimer: number | undefined
 
 function scheduleSave(): void {
   if (!storageWorks) return
@@ -117,8 +118,16 @@ function renderSummarySection(): HTMLElement {
     render()
   })
   textarea.addEventListener('input', () => {
-    state = { ...state, summaryText: textarea.value, summary: parseSummary(textarea.value) }
-    render()
+    // Keep the raw text synchronously so nothing typed can be lost, but defer
+    // the reparse and the render: render() rebuilds all 33 cards and their
+    // <img> elements, and doing that per keystroke also resets the box's
+    // scroll position. Paste stays immediate — it is a single event.
+    state = { ...state, summaryText: textarea.value }
+    window.clearTimeout(reparseTimer)
+    reparseTimer = window.setTimeout(() => {
+      state = { ...state, summary: parseSummary(state.summaryText) }
+      render()
+    }, 300)
   })
   section.appendChild(textarea)
 
@@ -203,6 +212,9 @@ function renderCard(
 
   if (entry.kind === 'image') {
     const img = el('img')
+    // Otherwise the <img> becomes the drag source instead of the card: the
+    // ghost is the photo and the dataTransfer picks up a stray text/uri-list.
+    img.draggable = false
     img.src = thumbUrl(entry)
     img.alt = entry.fileName
     img.title = entry.fileName
@@ -300,6 +312,7 @@ function renderImagesSection(): HTMLElement {
   sortSelect.value = state.folderSortMode
   sortSelect.onchange = () => {
     state = { ...state, folderSortMode: sortSelect.value as SortMode }
+    scheduleSave()
   }
   sortLabel.appendChild(sortSelect)
 
@@ -383,6 +396,7 @@ function renderExportSection(): HTMLElement {
   nameInput.style.padding = '6px 8px'
   nameInput.oninput = () => {
     state = { ...state, pdfFileName: nameInput.value }
+    scheduleSave()
   }
   label.appendChild(nameInput)
   label.append('.pdf')
