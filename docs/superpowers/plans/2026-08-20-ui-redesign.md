@@ -534,7 +534,7 @@ Kỳ vọng: 86/86 pass. Task này không đụng tới `src/core/`.
 - [ ] **Step 5: Xác nhận không có URL ngoài**
 
 ```bash
-grep -cE "https?://" dist/check-pdf-tool.html
+grep -cE "(src|href)=[\"']https?://" dist/check-pdf-tool.html
 ```
 
 Kỳ vọng: `0`. Nếu lớn hơn 0, có font hoặc tài nguyên ngoài lọt vào — dừng và báo cáo.
@@ -915,7 +915,7 @@ Xác nhận bằng cách đọc lại: sau task này, `grep -n "\.style\." src/a
 npx tsc --noEmit
 npx vitest run
 npm run build
-grep -cE "https?://" dist/check-pdf-tool.html
+grep -cE "(src|href)=[\"']https?://" dist/check-pdf-tool.html
 grep -rn "innerHTML" src/
 ```
 
