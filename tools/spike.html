@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Spike - do kha nang moi truong</title>
+<style>
+  body { font-family: Segoe UI, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 16px; }
+  .row { padding: 10px 12px; border-bottom: 1px solid #e5e5e5; display: flex; gap: 12px; }
+  .name { flex: 1; }
+  .ok { color: #0a7f3f; font-weight: 600; }
+  .fail { color: #c02626; font-weight: 600; }
+  #drop { border: 2px dashed #999; padding: 24px; text-align: center; margin-top: 16px; }
+  #log { white-space: pre-wrap; background: #f6f6f6; padding: 12px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<h1>Dò khả năng môi trường</h1>
+<p>Mở file này bằng Chrome trên máy kế toán viên (double-click, không qua server).</p>
+<div id="results"></div>
+
+<h2>Kiểm tra thủ công</h2>
+<p>1. Chụp màn hình bằng <b>Win+Shift+S</b> rồi bấm <b>Ctrl+V</b> ở bất kỳ đâu trên trang này.</p>
+<p>2. Kéo-thả một folder có ảnh vào ô bên dưới.</p>
+<div id="drop">Kéo folder vào đây</div>
+<div id="log">Chưa có sự kiện nào.</div>
+
+<script>
+const results = document.getElementById('results');
+const log = document.getElementById('log');
+let lines = [];
+
+function report(name, ok, detail) {
+  const div = document.createElement('div');
+  div.className = 'row';
+  div.innerHTML = '<span class="name">' + name + '</span>'
+    + '<span class="' + (ok ? 'ok' : 'fail') + '">' + (ok ? 'OK' : 'FAIL') + '</span>';
+  if (detail) div.innerHTML += '<span style="flex:2;color:#666">' + detail + '</span>';
+  results.appendChild(div);
+}
+
+function addLog(msg) {
+  lines.push(msg);
+  log.textContent = lines.join('\n');
+}
+
+report('Protocol', location.protocol === 'file:', location.protocol);
+report('isSecureContext', window.isSecureContext === true, String(window.isSecureContext));
+report('origin', true, String(location.origin));
+
+// localStorage
+try {
+  localStorage.setItem('__spike', '1');
+  const v = localStorage.getItem('__spike');
+  localStorage.removeItem('__spike');
+  report('localStorage doc/ghi', v === '1');
+} catch (e) {
+  report('localStorage doc/ghi', false, String(e.name));
+}
+
+// IndexedDB - day la cau hoi quan trong nhat
+(function probeIndexedDb() {
+  if (!window.indexedDB) { report('IndexedDB', false, 'khong ton tai'); return; }
+  let done = false;
+  const timer = setTimeout(function () {
+    if (!done) { done = true; report('IndexedDB', false, 'timeout - bi treo'); }
+  }, 3000);
+
+  let req;
+  try {
+    req = indexedDB.open('__spike_db', 1);
+  } catch (e) {
+    clearTimeout(timer); done = true;
+    report('IndexedDB', false, String(e.name));
+    return;
+  }
+
+  req.onupgradeneeded = function () { req.result.createObjectStore('kv'); };
+  req.onerror = function () {
+    if (done) return; done = true; clearTimeout(timer);
+    report('IndexedDB', false, 'open error: ' + (req.error && req.error.name));
+  };
+  req.onsuccess = function () {
+    const db = req.result;
+    try {
+      const tx = db.transaction('kv', 'readwrite');
+      // Ghi mot Blob that, khong phai chuoi - de kiem tra dung ca kieu du lieu se dung that
+      tx.objectStore('kv').put(new Blob(['hello']), 'k');
+      tx.oncomplete = function () {
+        const tx2 = db.transaction('kv', 'readonly');
+        const g = tx2.objectStore('kv').get('k');
+        g.onsuccess = function () {
+          if (done) return; done = true; clearTimeout(timer);
+          const okBlob = g.result instanceof Blob && g.result.size === 5;
+          report('IndexedDB ghi/doc Blob', okBlob, okBlob ? '' : 'gia tri doc ra khong dung');
+          indexedDB.deleteDatabase('__spike_db');
+        };
+        g.onerror = function () {
+          if (done) return; done = true; clearTimeout(timer);
+          report('IndexedDB ghi/doc Blob', false, 'get error');
+        };
+      };
+      tx.onerror = function () {
+        if (done) return; done = true; clearTimeout(timer);
+        report('IndexedDB ghi/doc Blob', false, 'write error: ' + (tx.error && tx.error.name));
+      };
+    } catch (e) {
+      if (done) return; done = true; clearTimeout(timer);
+      report('IndexedDB ghi/doc Blob', false, String(e.name));
+    }
+  };
+})();
+
+// Tai file ve
+try {
+  const a = document.createElement('a');
+  const url = URL.createObjectURL(new Blob(['x'], { type: 'text/plain' }));
+  a.href = url; a.download = 'spike.txt';
+  report('Tao blob URL de tai ve', typeof url === 'string' && url.indexOf('blob:') === 0);
+  URL.revokeObjectURL(url);
+} catch (e) {
+  report('Tao blob URL de tai ve', false, String(e.name));
+}
+
+// Canvas toDataURL - can cho viec nen anh
+try {
+  const c = document.createElement('canvas');
+  c.width = 4; c.height = 4;
+  c.getContext('2d').fillRect(0, 0, 4, 4);
+  const d = c.toDataURL('image/jpeg', 0.85);
+  report('Canvas toDataURL(jpeg)', d.indexOf('data:image/jpeg') === 0);
+} catch (e) {
+  report('Canvas toDataURL(jpeg)', false, String(e.name));
+}
+
+// Paste anh
+document.addEventListener('paste', function (e) {
+  const items = e.clipboardData ? e.clipboardData.items : null;
+  if (!items) { addLog('PASTE: khong co clipboardData'); return; }
+  let found = 0;
+  for (let i = 0; i < items.length; i++) {
+    addLog('PASTE item: kind=' + items[i].kind + ' type=' + items[i].type);
+    if (items[i].kind === 'file' && items[i].type.indexOf('image/') === 0) {
+      const f = items[i].getAsFile();
+      found++;
+      addLog('  -> lay duoc anh: ' + (f ? f.type + ', ' + f.size + ' bytes' : 'null'));
+    }
+  }
+  addLog(found > 0 ? 'PASTE ANH: OK' : 'PASTE ANH: KHONG NHAN DUOC ANH');
+});
+
+// Keo tha folder
+const drop = document.getElementById('drop');
+drop.addEventListener('dragover', function (e) { e.preventDefault(); });
+drop.addEventListener('drop', function (e) {
+  e.preventDefault();
+  const items = e.dataTransfer.items;
+  addLog('DROP: ' + items.length + ' item');
+  for (let i = 0; i < items.length; i++) {
+    const entry = items[i].webkitGetAsEntry ? items[i].webkitGetAsEntry() : null;
+    addLog('  webkitGetAsEntry: ' + (entry ? entry.name + ' isDirectory=' + entry.isDirectory : 'null'));
+  }
+});
+</script>
+</body>
+</html>
