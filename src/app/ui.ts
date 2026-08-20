@@ -182,7 +182,7 @@ function summaryStatusText(): string {
 
 function renderSummarySection(): HTMLElement {
   const section = el('section')
-  section.appendChild(el('h2', undefined, 'Bước 1 — Dán bảng Summary từ Excel'))
+  section.appendChild(sectionHead('1', 'Dán bảng Summary từ Excel'))
 
   const textarea = el('textarea')
   textarea.placeholder =
@@ -417,7 +417,7 @@ function renderCard(
 
 function renderImagesSection(): HTMLElement {
   const section = el('section')
-  section.appendChild(el('h2', undefined, 'Bước 2 — Thêm ảnh check'))
+  section.appendChild(sectionHead('2', 'Thêm ảnh check'))
 
   const bar = el('div', 'toolbar')
 
@@ -532,7 +532,7 @@ function downloadBlob(blob: Blob, fileName: string): void {
 
 function renderExportSection(): HTMLElement {
   const section = el('section')
-  section.appendChild(el('h2', undefined, 'Bước 3 — Xuất PDF'))
+  section.appendChild(sectionHead('3', 'Xuất PDF'))
 
   const { pairs } = buildMapping(state.summary, state.images)
 
@@ -595,7 +595,8 @@ function renderExportSection(): HTMLElement {
 }
 
 function renderSessionBanner(): HTMLElement {
-  const bar = el('div', 'banner')
+  const bar = el('div', storageWorks ? 'banner banner--ok' : 'banner banner--warn')
+  bar.appendChild(icon(storageWorks ? 'check-circle' : 'alert'))
 
   if (storageWorks) {
     bar.appendChild(el('span', undefined, 'Phiên làm việc được lưu tự động trên máy này.'))
