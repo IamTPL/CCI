@@ -42,7 +42,13 @@ function scheduleSave(): void {
   if (!storageWorks) return
   window.clearTimeout(saveTimer)
   saveTimer = window.setTimeout(() => {
-    void saveState(state)
+    void saveState(state).then((ok) => {
+      if (ok) return
+      // Autosave stopped working mid-session (quota, eviction, a locked DB).
+      // Demote to the manual branch so the banner stops promising otherwise.
+      storageWorks = false
+      render()
+    })
   }, 1000)
 }
 

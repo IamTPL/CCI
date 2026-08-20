@@ -30,6 +30,27 @@ function runTx<T>(
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed'))
     tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'))
+    tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction aborted'))
+  })
+}
+
+const STARTUP_TIMEOUT_MS = 5000
+
+/** Resolves to `fallback` if `work` has not settled in time. A hung IndexedDB
+ *  transaction must not leave the app on a blank page. */
+function withDeadline<T>(work: Promise<T>, fallback: T): Promise<T> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), STARTUP_TIMEOUT_MS)
+    work.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      () => {
+        clearTimeout(timer)
+        resolve(fallback)
+      },
+    )
   })
 }
 
@@ -39,33 +60,49 @@ function runTx<T>(
  */
 export async function probeStorage(): Promise<boolean> {
   if (typeof indexedDB === 'undefined') return false
+  return withDeadline(
+    (async () => {
+      try {
+        const db = await openDb()
+        await runTx(db, 'readwrite', (s) => s.put(new Blob(['probe']), '__probe'))
+        const value = await runTx<unknown>(db, 'readonly', (s) => s.get('__probe'))
+        await runTx(db, 'readwrite', (s) => s.delete('__probe'))
+        db.close()
+        return value instanceof Blob && value.size === 5
+      } catch {
+        return false
+      }
+    })(),
+    false,
+  )
+}
+
+/** Never throws. Returns false when the write did not land. */
+export async function saveState(state: AppState): Promise<boolean> {
   try {
     const db = await openDb()
-    await runTx(db, 'readwrite', (s) => s.put(new Blob(['probe']), '__probe'))
-    const value = await runTx<unknown>(db, 'readonly', (s) => s.get('__probe'))
-    await runTx(db, 'readwrite', (s) => s.delete('__probe'))
+    await runTx(db, 'readwrite', (s) => s.put(state, STATE_KEY))
     db.close()
-    return value instanceof Blob && value.size === 5
+    return true
   } catch {
     return false
   }
 }
 
-export async function saveState(state: AppState): Promise<void> {
-  const db = await openDb()
-  await runTx(db, 'readwrite', (s) => s.put(state, STATE_KEY))
-  db.close()
-}
-
 export async function loadState(): Promise<AppState | null> {
-  try {
-    const db = await openDb()
-    const value = await runTx<AppState | undefined>(db, 'readonly', (s) => s.get(STATE_KEY))
-    db.close()
-    return value ?? null
-  } catch {
-    return null
-  }
+  return withDeadline(
+    (async () => {
+      try {
+        const db = await openDb()
+        const value = await runTx<AppState | undefined>(db, 'readonly', (s) => s.get(STATE_KEY))
+        db.close()
+        return value ?? null
+      } catch {
+        return null
+      }
+    })(),
+    null,
+  )
 }
 
 export async function clearState(): Promise<void> {
