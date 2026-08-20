@@ -182,8 +182,11 @@ function renderCard(
 
   const meta = el('div', 'meta')
   if (info) {
-    meta.innerHTML =
-      `<b>Item #${info.itemNo}</b><br>Check #${info.numberNo}<br>${info.amountRaw}`
+    const itemLine = el('div')
+    itemLine.appendChild(el('b', undefined, `Item #${info.itemNo}`))
+    meta.appendChild(itemLine)
+    meta.appendChild(el('div', undefined, `Check #${info.numberNo}`))
+    meta.appendChild(el('div', undefined, info.amountRaw))
   } else {
     meta.textContent = 'Không dùng đến'
   }
@@ -278,11 +281,15 @@ function renderImagesSection(): HTMLElement {
     'Kéo-thả folder hoặc ảnh vào đây · hoặc chụp bằng Win+Shift+S rồi bấm Ctrl+V',
   )
   dropzone.addEventListener('dragover', (e) => {
+    // A card being reordered also fires dragover here, since the dropzone sits
+    // directly above the grid; let the card's own dragover/drop handle that.
+    if (e.dataTransfer?.types.includes('text/x-card-index')) return
     e.preventDefault()
     dropzone.classList.add('hot')
   })
   dropzone.addEventListener('dragleave', () => dropzone.classList.remove('hot'))
   dropzone.addEventListener('drop', async (e) => {
+    if (e.dataTransfer?.types.includes('text/x-card-index')) return
     e.preventDefault()
     dropzone.classList.remove('hot')
     if (!e.dataTransfer) return
@@ -337,15 +344,28 @@ export function mountApp(root: HTMLElement, initial: AppState): void {
   appRoot = root
   state = initial
 
-  document.addEventListener('paste', async (event) => {
-    // The summary textarea owns its own paste handler; do not steal text from it.
-    if ((event.target as HTMLElement | null)?.tagName === 'TEXTAREA') return
-    const entries = await imagesFromClipboard(event.clipboardData)
-    if (entries.length === 0) return
+  document.addEventListener('paste', (event) => {
+    const data = event.clipboardData
+    if (!data) return
+
+    const hasImage = Array.from(data.items).some(
+      (item) => item.kind === 'file' && item.type.startsWith('image/'),
+    )
+    if (!hasImage) return
+
+    // When the caret is in the Summary box and the clipboard also carries text,
+    // the text is what the user meant. The textarea handler owns that case.
+    const inTextarea = (event.target as HTMLElement | null)?.tagName === 'TEXTAREA'
+    if (inTextarea && data.getData('text/plain').trim() !== '') return
+
     event.preventDefault()
-    let next = state.images
-    for (const entry of entries) next = appendOne(next, entry)
-    setImages(next)
+
+    void imagesFromClipboard(data).then((entries) => {
+      if (entries.length === 0) return
+      let next = state.images
+      for (const entry of entries) next = appendOne(next, entry)
+      setImages(next)
+    })
   })
 
   render()
