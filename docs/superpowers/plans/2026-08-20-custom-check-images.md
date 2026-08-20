@@ -2266,9 +2266,20 @@ Mở `dist/check-pdf-tool.html`, dán bảng Summary mẫu (7 dòng), rồi làm
 2. Chụp `Win+Shift+S` hai lần, mỗi lần bấm `Ctrl+V`
 3. Bấm `Chọn folder` → chọn `FolderB` → xác nhận
 
-Kỳ vọng: lưới có đúng 7 thẻ, đánh số 1–7, thứ tự là 3 ảnh FolderA → 2 ảnh dán → 2 ảnh FolderB. Thẻ số 1 ghi `Item #3 / Check #102`, thẻ số 7 ghi `Item #7 / Check #106`. Không còn cảnh báo nào.
+Kỳ vọng: lưới có đúng 7 thẻ, đánh số 1–7, thứ tự là 3 ảnh FolderA → 2 ảnh dán → 2 ảnh FolderB.
 
-Sau đó kéo thẻ 1 sang vị trí 3 và xác nhận phần `Item #` trên các thẻ tự cập nhật lại.
+Bảng Summary mẫu có 7 dòng nhưng 2 dòng là `Cash`, nên chỉ có **5 dòng cần ảnh**. Vì vậy với 7 ảnh:
+
+- Thẻ 1–5 được gán lần lượt `Item #3 / Check #102` đến `Item #7 / Check #106`
+- Thẻ 6–7 hiện mờ, ghi `Không dùng đến`
+- Có cảnh báo `Dư 2 ảnh không được dùng.`
+
+Đây là hành vi đúng — kịch bản 3+2+2 dùng để kiểm tra **thứ tự**, không phải để khớp số lượng.
+
+Sau đó làm tiếp hai việc:
+
+1. Kéo thẻ 1 sang vị trí 3, xác nhận phần `Item #` trên các thẻ tự cập nhật lại
+2. Xoá thẻ 6 và 7 → cảnh báo dư biến mất, còn đúng 5 thẻ khớp 5 dòng cần ảnh
 
 - [ ] **Step 7: Commit**
 
