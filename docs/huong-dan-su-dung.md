@@ -23,19 +23,24 @@ mà không mất phần đã dán trước đó; công cụ luôn giữ nguyên 
 
 ## Bước 2 — Thêm ảnh check
 
-Có ba cách, dùng lẫn lộn thoải mái. **Thứ tự luôn theo đúng trình tự bạn thao tác.**
+Có bốn cách, dùng lẫn lộn thoải mái. **Thứ tự luôn theo đúng trình tự bạn thao tác.**
 
 **Cách 1 — Chọn cả folder.** Bấm `Chọn folder`. Công cụ hiện danh sách ảnh theo thứ tự
 sẽ được thêm vào để bạn kiểm tra trước khi đồng ý. Bấm `Thêm vào cuối danh sách` để xác nhận,
 hoặc `Huỷ` nếu thứ tự chưa đúng.
 
-**Cách 2 — Chụp màn hình.** Bấm `Win+Shift+S`, khoanh vùng ảnh check trên web ngân hàng,
+**Cách 2 — Chọn từng file ảnh riêng lẻ.** Bấm `Chọn file ảnh` (nút cạnh `Chọn folder`) khi
+bạn chỉ muốn lấy vài ảnh cụ thể trong một folder, không phải lấy cả folder. Giữ `Ctrl` khi bấm
+chọn để chọn nhiều ảnh cùng lúc. Cách này đi qua đúng hộp thoại xác nhận như khi chọn folder,
+và cũng dùng đúng kiểu sắp xếp bạn đã chọn ở ô "Sắp xếp ảnh trong folder theo" bên dưới.
+
+**Cách 3 — Chụp màn hình.** Bấm `Win+Shift+S`, khoanh vùng ảnh check trên web ngân hàng,
 rồi bấm `Ctrl+V`. Không cần bấm ra ngoài ô Summary trước — công cụ tự nhận biết trong bộ nhớ
 tạm đang có ảnh chứ không phải chữ, và thêm ảnh vào đúng vị trí bất kể con trỏ đang ở đâu trên trang.
 (Ngoại lệ duy nhất: nếu bạn vừa copy chữ từ Excel — không phải chụp ảnh — và con trỏ đang ở
 trong ô Summary, `Ctrl+V` sẽ dán chữ vào ô đó như bình thường.)
 
-**Cách 3 — Kéo-thả.** Kéo folder hoặc ảnh thả vào khung nét đứt có ghi
+**Cách 4 — Kéo-thả.** Kéo folder hoặc ảnh thả vào khung nét đứt có ghi
 "Kéo-thả folder hoặc ảnh vào đây".
 
 ### Chọn kiểu sắp xếp cho folder
@@ -43,18 +48,21 @@ trong ô Summary, `Ctrl+V` sẽ dán chữ vào ô đó như bình thường.)
 Ô `Sắp xếp ảnh trong folder theo` có hai lựa chọn:
 
 - **Tên file** (mặc định) — hiểu số đúng cách, nên `check (2)` đứng trước `check (10)`
-- **Ngày tải về** — theo thứ tự bạn tải ảnh từ web ngân hàng
+- **Ngày tải về (cũ → mới)** — theo thứ tự bạn tải ảnh từ web ngân hàng
 
 Nếu ngân hàng đặt tên file lộn xộn, hãy tải ảnh tuần tự theo đúng thứ tự Summary rồi
-chọn **Ngày tải về**. Cách này chắc chắn nhất.
+chọn **Ngày tải về (cũ → mới)**. Cách này chắc chắn nhất.
 
 ### Kiểm tra và sửa
 
 Mỗi thẻ trong lưới hiện ảnh cùng `Item #`, `Check #` và số tiền mà nó được gán.
 Ảnh chụp từ web ngân hàng đã có sẵn số check và số tiền — nhìn hai chỗ có khớp nhau không.
 
-- Sai thứ tự: kéo thẻ **thả lên đúng một thẻ khác** để đổi chỗ. Thả vào khung nét đứt
-  hoặc vào khoảng trống giữa các thẻ sẽ không có tác dụng gì — phải thả trúng thẻ đích.
+- Sai thứ tự: kéo thẻ **thả lên đúng thẻ ở vị trí bạn muốn chuyển tới**. Thẻ đang kéo sẽ
+  chuyển vào đúng chỗ đó, các thẻ nằm giữa vị trí cũ và vị trí mới sẽ dịch lại một bậc để
+  nhường chỗ — không phải chỉ hai thẻ đổi chỗ cho nhau, nên nếu kéo một thẻ đi xa, nhiều thẻ
+  khác cũng sẽ xịch số. Thả vào khung nét đứt hoặc vào khoảng trống giữa các thẻ sẽ không có
+  tác dụng gì — phải thả trúng thẻ đích.
 - Thừa ảnh: bấm dấu `×` góc trên bên phải thẻ
 - Thiếu ảnh ở giữa: bấm `Chèn ô trống vào cuối` rồi kéo ô trống về đúng chỗ (thả lên
   đúng thẻ ở vị trí đích, như trên)
@@ -77,10 +85,10 @@ Mỗi check một trang, đầu trang ghi `Item #`, số check và số tiền. 
 
 Thanh màu ở đầu trang cho biết công cụ có tự lưu được hay không.
 
-- Nếu ghi *"Phiên làm việc được lưu tự động trên máy này"*: cứ đóng tab, mở lại là còn nguyên,
+- Nếu ghi `Phiên làm việc được lưu tự động trên máy này.`: cứ đóng tab, mở lại là còn nguyên,
   không cần làm gì thêm.
-- Nếu ghi *"Trình duyệt không lưu được phiên tự động"*: bấm `Lưu phiên ra file` trước khi
-  đóng tab, lần sau bấm `Mở phiên từ file` để làm tiếp.
+- Nếu ghi `Trình duyệt không lưu được phiên tự động. Hãy bấm "Lưu phiên" trước khi đóng tab.`:
+  bấm `Lưu phiên ra file` trước khi đóng tab, lần sau bấm `Mở phiên từ file` để làm tiếp.
 
 Thông điệp này có thể **tự đổi giữa lúc bạn đang làm việc** — ví dụ khi ổ đĩa máy gần đầy.
 Nếu đang giữa buổi mà thấy thanh đổi từ "được lưu tự động" sang "không lưu được phiên tự động",
@@ -95,8 +103,10 @@ Làm xong một hồ sơ thì bấm `Bắt đầu phiên mới` để xoá sạc
   thêm vào, rồi gán ảnh thứ 1 cho check cần ảnh đầu tiên, ảnh thứ 2 cho check thứ hai, và
   tiếp tục như vậy. Vì vậy lưới xem trước ở Bước 2 là nơi duy nhất giúp bạn phát hiện nhầm —
   luôn nhìn số check in trên thẻ và so với số check thấy trong ảnh trước khi xuất PDF.
-- **Kéo thẻ thả vào khung nét đứt sẽ không di chuyển thẻ.** Muốn đổi chỗ hai thẻ, phải thả
-  đúng lên thẻ kia, không phải thả vào chỗ trống hay vào khung kéo-thả.
+- **Kéo thẻ thả vào khung nét đứt sẽ không di chuyển thẻ.** Muốn chuyển một thẻ tới vị trí
+  khác, phải thả nó lên đúng thẻ đang chiếm vị trí đó — các thẻ ở giữa sẽ dịch lại một bậc,
+  không phải chỉ hai thẻ tráo đổi cho nhau. Thả vào chỗ trống hay vào khung kéo-thả không có
+  tác dụng gì.
 - **Một số folder có file mà Chrome không đọc được** (ví dụ do quyền của Windows), công cụ
   sẽ lặng lẽ bỏ qua các file đó — không báo lỗi, chỉ là số ảnh nhận được ít hơn số ảnh có
   trong folder. Sau khi chọn folder, luôn nhìn số ảnh hiện trong lưới xem có đủ như bạn
@@ -107,8 +117,8 @@ Làm xong một hồ sơ thì bấm `Bắt đầu phiên mới` để xoá sạc
 | Hiện tượng | Cách xử lý |
 |---|---|
 | Dán Summary vào mà báo sai số dòng | Kiểm tra đã bôi đen đủ ba cột `Item #`, `Number #`, `Amount` chưa |
-| Thứ tự ảnh trong folder không đúng | Đổi sang `Ngày tải về`, hoặc kéo thẻ thả lên đúng thẻ đích để sửa trực tiếp |
+| Thứ tự ảnh trong folder không đúng | Đổi sang `Ngày tải về (cũ → mới)`, hoặc kéo thẻ thả lên đúng thẻ đích để sửa trực tiếp |
 | Nút `Xuất PDF` bị mờ | Chưa dán Summary, hoặc mọi dòng đều là `Cash` |
 | Thấy cảnh báo "Dư N ảnh không được dùng" | Không phải lỗi — xoá các thẻ mờ ở cuối lưới (dấu `×`) nếu ảnh đó thật sự không cần |
-| Kéo thẻ thả vào khung nét đứt mà không đổi chỗ | Thả đúng lên thẻ khác, không thả vào khung nét đứt hay khoảng trống |
+| Kéo thẻ thả vào khung nét đứt mà thẻ không di chuyển | Thả đúng lên thẻ ở vị trí đích, không thả vào khung nét đứt hay khoảng trống |
 | Chrome báo trang bị quản trị viên chặn | Báo IT — cần bản đóng gói `.exe` thay thế |

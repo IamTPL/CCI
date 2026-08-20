@@ -58,6 +58,14 @@ thư mục dùng chung. Không có cơ chế tự cập nhật — phát hành b
 
 ## Còn thiếu trước khi coi là xong hẳn
 
-12 mục nghiệm thu ở spec §10 (mục 9–12 là kiểm thử thủ công cần trình duyệt thật) và spike
-môi trường ở trên đều **chưa được ai chạy**. Xem `docs/superpowers/plans/2026-08-20-nghiem-thu.md`
-để biết chính xác cần làm gì trên máy kế toán viên trước khi phát hành bản đầu tiên.
+Cả **12 mục** nghiệm thu ở spec §10 đều cần mở `dist/check-pdf-tool.html` bằng Chrome thật và
+tự tay làm — **không mục nào** trong 12 mục đó được 63 test của Vitest bao phủ. Bộ test chỉ
+chạy các hàm thuần trong `src/core` trên Node, không đụng tới DOM; những phần mà chính 12 mục
+đó kiểm tra — chữ trạng thái hiển thị trên trang, thứ tự trong hộp thoại xác nhận, kéo-thả sắp
+lại thứ tự thẻ, lưới hiển thị mapping — chỉ tồn tại ở `src/app` và không có test nào chạm tới. `tsc`
+và `npm run build` sạch cũng không nói lên gì về 12 mục này; chúng chỉ xác nhận kiểu và bundle,
+không chạy trang trong trình duyệt.
+
+Vì vậy 12 mục này và spike môi trường ở trên đều **chưa được ai chạy, kết quả còn để trống**.
+Xem `docs/superpowers/plans/2026-08-20-nghiem-thu.md` để biết chính xác cần làm gì trên máy kế
+toán viên trước khi phát hành bản đầu tiên — đừng coi test tự động là đã thay được bước này.
