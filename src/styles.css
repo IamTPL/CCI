@@ -1,44 +1,368 @@
+/* ============================================================
+   Design tokens
+   ============================================================ */
 :root {
-  --border: #d8d8d8;
-  --muted: #6b6b6b;
-  --accent: #1a5fb4;
-  --warn-bg: #fff4e0;
-  --warn-fg: #8a5300;
-  --ok-fg: #0a7f3f;
+  --canvas: #f6f7f9;
+  --surface: #ffffff;
+  --surface-sunken: #f2f4f7;
+  --border: #e4e7ec;
+  --border-strong: #d0d5dd;
+  --text: #111827;
+  --text-muted: #667085;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: #eff6ff;
+  --ok-fg: #027a48;
+  --ok-bg: #ecfdf3;
+  --warn-fg: #b54708;
+  --warn-bg: #fffaeb;
+  --danger: #d92d20;
+
+  --r-lg: 12px;
+  --r-md: 10px;
+  --r-sm: 8px;
+
+  --sh-sm: 0 1px 2px rgba(16, 24, 40, .06);
+  --sh-card: 0 1px 3px rgba(16, 24, 40, .08), 0 1px 2px rgba(16, 24, 40, .04);
+  --sh-lift: 0 4px 12px rgba(16, 24, 40, .12);
+  --sh-dialog: 0 20px 40px -8px rgba(16, 24, 40, .24);
+  --ring: 0 0 0 3px rgba(37, 99, 235, .24);
+
+  /* Segoe UI Variable ships with Windows 11 and reads noticeably more
+     modern than plain Segoe UI, at no download cost. */
+  --font: "Segoe UI Variable Text", "Segoe UI", -apple-system, system-ui,
+          Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
 }
+
 * { box-sizing: border-box; }
+
 body {
-  font-family: "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
   margin: 0;
-  color: #1c1c1c;
-  background: #fafafa;
+  color: var(--text);
+  background: var(--canvas);
+  -webkit-font-smoothing: antialiased;
 }
-#app { max-width: 1100px; margin: 0 auto; padding: 24px 20px 80px; }
-h1 { font-size: 20px; margin: 0 0 20px; }
-section { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
-section > h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 12px; }
-textarea { width: 100%; min-height: 110px; font-family: Consolas, monospace; font-size: 13px; padding: 10px; border: 1px solid var(--border); border-radius: 6px; resize: vertical; }
-button { font: inherit; padding: 7px 14px; border: 1px solid var(--border); background: #fff; border-radius: 6px; cursor: pointer; }
-button:hover { background: #f0f0f0; }
-button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-button.primary:hover { filter: brightness(1.1); }
-button:disabled { opacity: .45; cursor: not-allowed; }
-.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
-.status-ok { color: var(--ok-fg); font-size: 13px; }
-.warn { background: var(--warn-bg); color: var(--warn-fg); border-radius: 6px; padding: 8px 12px; font-size: 13px; margin-bottom: 8px; }
+
+#app { max-width: 1120px; margin: 0 auto; padding: 28px 20px 32px; }
+
+h1 {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  margin: 0 0 18px;
+}
+
+/* ============================================================
+   Blocks
+   ============================================================ */
+section {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-card);
+  padding: 20px;
+  margin-bottom: 14px;
+}
+
+/* Step 3 floats above the grid: with 33 cards the export button would
+   otherwise sit far below the fold. */
+.section--sticky {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  box-shadow: 0 -1px 3px rgba(16, 24, 40, .04),
+              0 8px 24px -6px rgba(16, 24, 40, .18);
+}
+
+section > h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0 0 14px;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+.section-head h2 { margin: 0; }
+
+.step {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ============================================================
+   Icons
+   ============================================================ */
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+/* ============================================================
+   Controls
+   ============================================================ */
+button {
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--sh-sm);
+  cursor: pointer;
+  transition: background .12s, box-shadow .12s, border-color .12s, color .12s;
+}
+button:hover:not(:disabled) { background: #f9fafb; }
+button:active:not(:disabled) { box-shadow: none; }
+button:disabled { opacity: .5; box-shadow: none; cursor: not-allowed; }
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+button.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+input[type="text"], select, textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  padding: 8px 10px;
+  transition: border-color .12s, box-shadow .12s;
+}
+select { cursor: pointer; }
+
+textarea {
+  width: 100%;
+  min-height: 112px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  padding: 12px;
+  resize: vertical;
+}
+
+/* Keyboard focus was nearly invisible before. */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+}
+
+.field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.toolbar--end {
+  justify-content: flex-end;
+  margin: 18px 0 0;
+}
+
+/* ============================================================
+   Status and warnings
+   ============================================================ */
+.status-ok, .warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  border-radius: var(--r-md);
+  padding: 9px 12px;
+}
+.status-ok .icon, .warn .icon { margin-top: 2px; }
+.status-ok { background: var(--ok-bg); color: var(--ok-fg); }
+.warn { background: var(--warn-bg); color: var(--warn-fg); margin-bottom: 8px; }
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+  border-radius: var(--r-lg);
+  margin-bottom: 16px;
+  font-size: 13px;
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+.banner > span { margin-right: auto; }
+.banner button { background: var(--surface); }
+.banner--ok { background: var(--ok-bg); color: var(--ok-fg); }
+.banner--warn { background: var(--warn-bg); color: var(--warn-fg); }
+
+/* ============================================================
+   Image grid
+   ============================================================ */
 .grid { display: flex; flex-wrap: wrap; gap: 12px; }
-.card { width: 168px; border: 1px solid var(--border); border-radius: 6px; padding: 8px; background: #fff; cursor: grab; position: relative; }
-.card.dragover { outline: 2px solid var(--accent); }
-.card.extra { opacity: .45; }
-.card .seq { font-size: 12px; color: var(--muted); }
-.card img { width: 100%; height: 96px; object-fit: contain; background: #f2f2f2; border-radius: 4px; display: block; margin: 4px 0; }
-.card .gapbox { height: 96px; display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(45deg, #f6f6f6, #f6f6f6 8px, #ececec 8px, #ececec 16px); border-radius: 4px; color: var(--muted); font-size: 12px; margin: 4px 0; }
-.card .meta { font-size: 12px; line-height: 1.5; }
-.card .meta b { font-size: 13px; }
-.card .del { position: absolute; top: 4px; right: 4px; border: none; background: rgba(0,0,0,.55); color: #fff; width: 20px; height: 20px; border-radius: 50%; line-height: 1; padding: 0; font-size: 13px; }
-.dropzone { border: 2px dashed var(--border); border-radius: 8px; padding: 20px; text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 12px; }
-.dropzone.hot { border-color: var(--accent); background: #eef4fd; }
-dialog { border: 1px solid var(--border); border-radius: 8px; padding: 20px; max-width: 520px; }
-dialog::backdrop { background: rgba(0,0,0,.35); }
-dialog ol { max-height: 300px; overflow-y: auto; font-size: 13px; padding-left: 24px; }
-.banner { background: var(--warn-bg); color: var(--warn-fg); padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; display: flex; gap: 10px; align-items: center; font-size: 13px; }
+
+.card {
+  width: 168px;
+  padding: 10px;
+  position: relative;
+  background: var(--surface);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-card);
+  cursor: grab;
+  transition: box-shadow .14s, transform .14s, opacity .14s;
+}
+.card:hover { box-shadow: var(--sh-lift); transform: translateY(-1px); }
+.card:active { cursor: grabbing; }
+.card.dragover { box-shadow: 0 0 0 2px var(--accent), var(--sh-lift); }
+.card.extra { opacity: .55; }
+.card.extra:hover { opacity: .85; }
+
+.card .seq {
+  display: inline-block;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.card img {
+  width: 100%;
+  height: 96px;
+  object-fit: contain;
+  background: var(--surface-sunken);
+  border-radius: var(--r-sm);
+  display: block;
+  margin: 8px 0;
+}
+
+.card .gapbox {
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  background: repeating-linear-gradient(45deg,
+    #fafbfc, #fafbfc 8px, #f0f2f5 8px, #f0f2f5 16px);
+  color: var(--text-muted);
+  font-size: 12px;
+  margin: 8px 0;
+}
+
+.card .meta { font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
+.card .meta b { font-size: 13px; font-weight: 600; color: var(--text); }
+
+.card .del {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--sh-sm);
+  color: var(--text-muted);
+}
+.card .del:hover:not(:disabled) { background: var(--danger); color: #fff; }
+.card .del .icon { width: 13px; height: 13px; }
+
+/* ============================================================
+   Drop zone
+   ============================================================ */
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--r-lg);
+  background: #fbfcfd;
+  padding: 22px 20px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+  margin-bottom: 14px;
+  transition: border-color .12s, background .12s, color .12s;
+}
+.dropzone .icon {
+  width: 22px;
+  height: 22px;
+  color: var(--border-strong);
+  transition: color .12s;
+}
+.dropzone.hot {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.dropzone.hot .icon { color: var(--accent); }
+
+/* ============================================================
+   Confirm dialog
+   ============================================================ */
+dialog {
+  border: none;
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-dialog);
+  padding: 22px;
+  max-width: 540px;
+  width: calc(100vw - 48px);
+  background: var(--surface);
+  color: var(--text);
+}
+dialog::backdrop { background: rgba(16, 24, 40, .4); }
+dialog h3 { font-size: 16px; font-weight: 600; margin: 0 0 6px; }
+dialog p { font-size: 13px; color: var(--text-muted); margin: 0 0 14px; }
+dialog ol {
+  max-height: 280px;
+  overflow-y: auto;
+  font-size: 13px;
+  margin: 12px 0 0;
+  padding: 10px 12px 10px 32px;
+  background: var(--surface-sunken);
+  border-radius: var(--r-md);
+}
+dialog ol li { padding: 2px 0; }
