@@ -10,7 +10,8 @@
 | Mở được trang file:// | CHƯA CHẠY |
 | isSecureContext | CHƯA CHẠY |
 | localStorage | CHƯA CHẠY |
-| IndexedDB ghi/đọc Blob | CHƯA CHẠY |
+| IndexedDB | CHƯA CHẠY |
+| IndexedDB ghi/doc Blob | CHƯA CHẠY |
 | Tạo blob URL để tải về | CHƯA CHẠY |
 | Canvas toDataURL(jpeg) | CHƯA CHẠY |
 | Paste ảnh Win+Shift+S | CHƯA CHẠY |

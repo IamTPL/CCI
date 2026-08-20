@@ -2,6 +2,7 @@ import type { AppState, CheckImage, ImageEntry, SortMode } from '../core/types'
 import { parseSummary } from '../core/summary-parser'
 import { appendBatch, appendOne, insertGap, removeById, moveEntry } from '../core/image-store'
 import { buildMapping } from '../core/mapping'
+import { sortBatch } from '../core/sorting'
 import { sanitiseFileName } from '../core/file-name'
 import { shouldTakeClipboardImage } from '../core/clipboard-routing'
 import {
@@ -140,8 +141,37 @@ function renderSummarySection(): HTMLElement {
   return section
 }
 
-function confirmBatch(entries: ImageEntry[], folderLabel: string): Promise<boolean> {
+/**
+ * `ImageEntry` does not structurally satisfy `SortableFile`: sorting keys on
+ * `name`, and the entry calls the same string `fileName` — already holding the
+ * relative path when the file came from a folder, which is exactly the key
+ * `sortBatch` would have built. So wrap, sort, unwrap, rather than duplicate
+ * the Intl.Collator ordering inline.
+ */
+function sortEntries(entries: readonly ImageEntry[], mode: SortMode): ImageEntry[] {
+  const wrapped = entries.map((entry) => ({
+    name: entry.fileName,
+    lastModified: entry.lastModified,
+    entry,
+  }))
+  return sortBatch(wrapped, mode).map((item) => item.entry)
+}
+
+type BatchChoice = { entries: ImageEntry[]; mode: SortMode }
+
+/**
+ * Resolves null when the user cancels. The sort control lives in the dialog
+ * because showModal() puts the toolbar's dropdown out of reach: without it a
+ * wrong preview order means cancelling and re-picking the whole folder.
+ */
+function confirmBatch(
+  entries: readonly ImageEntry[],
+  folderLabel: string,
+): Promise<BatchChoice | null> {
   return new Promise((resolve) => {
+    let mode: SortMode = state.folderSortMode
+    let ordered = sortEntries(entries, mode)
+
     const dialog = el('dialog')
     dialog.appendChild(
       el('h3', undefined, `Xác nhận ${entries.length} ảnh từ "${folderLabel}"`),
@@ -154,9 +184,36 @@ function confirmBatch(entries: ImageEntry[], folderLabel: string): Promise<boole
       ),
     )
 
+    const sortBar = el('div', 'toolbar')
+    const sortLabel = el('label', undefined, 'Sắp xếp theo: ')
+    sortLabel.style.fontSize = '13px'
+    const sortSelect = el('select')
+    for (const [value, text] of [
+      ['name', 'Tên file'],
+      ['date', 'Ngày tải về (cũ → mới)'],
+    ] as const) {
+      const opt = el('option', undefined, text)
+      opt.value = value
+      sortSelect.appendChild(opt)
+    }
+    sortSelect.value = mode
+    sortLabel.appendChild(sortSelect)
+    sortBar.appendChild(sortLabel)
+    dialog.appendChild(sortBar)
+
     const list = el('ol')
-    for (const entry of entries) list.appendChild(el('li', undefined, entry.fileName))
+    const fillList = (): void => {
+      list.replaceChildren()
+      for (const entry of ordered) list.appendChild(el('li', undefined, entry.fileName))
+    }
+    fillList()
     dialog.appendChild(list)
+
+    sortSelect.onchange = () => {
+      mode = sortSelect.value as SortMode
+      ordered = sortEntries(entries, mode)
+      fillList()
+    }
 
     const bar = el('div', 'toolbar')
     bar.style.marginTop = '14px'
@@ -166,16 +223,16 @@ function confirmBatch(entries: ImageEntry[], folderLabel: string): Promise<boole
     bar.append(cancel, ok)
     dialog.appendChild(bar)
 
-    const close = (result: boolean): void => {
+    const close = (result: BatchChoice | null): void => {
       dialog.close()
       dialog.remove()
       resolve(result)
     }
-    cancel.onclick = () => close(false)
-    ok.onclick = () => close(true)
+    cancel.onclick = () => close(null)
+    ok.onclick = () => close({ entries: ordered, mode })
     dialog.addEventListener('cancel', (e) => {
       e.preventDefault()
-      close(false)
+      close(null)
     })
 
     document.body.appendChild(dialog)
@@ -191,9 +248,12 @@ async function addFilesAsBatch(files: File[], source: 'folder' | 'files' | 'drop
   }
   const first = entries[0]?.fileName ?? ''
   const label = first.includes('/') ? first.split('/')[0]! : `${entries.length} ảnh đã chọn`
-  if (await confirmBatch(entries, label)) {
-    setImages(appendBatch(state.images, entries))
-  }
+  const choice = await confirmBatch(entries, label)
+  if (!choice) return
+  // Apply exactly the order the user just looked at, and remember the mode
+  // they picked so the next folder starts there.
+  state = { ...state, folderSortMode: choice.mode }
+  setImages(appendBatch(state.images, choice.entries))
 }
 
 type CardInfo = { itemNo: string; numberNo: string; amountRaw: string }

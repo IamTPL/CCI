@@ -26,29 +26,41 @@ mà không mất phần đã dán trước đó; công cụ luôn giữ nguyên 
 Có bốn cách, dùng lẫn lộn thoải mái. **Thứ tự luôn theo đúng trình tự bạn thao tác.**
 
 **Cách 1 — Chọn cả folder.** Bấm `Chọn folder`. Công cụ hiện danh sách ảnh theo thứ tự
-sẽ được thêm vào để bạn kiểm tra trước khi đồng ý. Bấm `Thêm vào cuối danh sách` để xác nhận,
-hoặc `Huỷ` nếu thứ tự chưa đúng.
+sẽ được thêm vào để bạn kiểm tra trước khi đồng ý. Ngay trong hộp thoại đó có ô "Sắp xếp
+theo" riêng — đổi thử ở đó và nhìn danh sách xếp lại ngay, không cần bấm `Huỷ` rồi chọn lại
+folder từ đầu. Ưng thứ tự nào thì bấm `Thêm vào cuối danh sách` để xác nhận, hoặc `Huỷ` nếu
+muốn bỏ cả việc thêm folder này.
 
 **Cách 2 — Chọn từng file ảnh riêng lẻ.** Bấm `Chọn file ảnh` (nút cạnh `Chọn folder`) khi
 bạn chỉ muốn lấy vài ảnh cụ thể trong một folder, không phải lấy cả folder. Giữ `Ctrl` khi bấm
 chọn để chọn nhiều ảnh cùng lúc. Cách này đi qua đúng hộp thoại xác nhận như khi chọn folder,
-và cũng dùng đúng kiểu sắp xếp bạn đã chọn ở ô "Sắp xếp ảnh trong folder theo" bên dưới.
+kể cả ô "Sắp xếp theo" riêng của hộp thoại đó.
 
 **Cách 3 — Chụp màn hình.** Bấm `Win+Shift+S`, khoanh vùng ảnh check trên web ngân hàng,
 rồi bấm `Ctrl+V`. Không cần bấm ra ngoài ô Summary trước — công cụ tự nhận biết trong bộ nhớ
-tạm đang có ảnh chứ không phải chữ, và thêm ảnh vào đúng vị trí bất kể con trỏ đang ở đâu trên trang.
-(Ngoại lệ duy nhất: nếu bạn vừa copy chữ từ Excel — không phải chụp ảnh — và con trỏ đang ở
-trong ô Summary, `Ctrl+V` sẽ dán chữ vào ô đó như bình thường.)
+tạm đang có ảnh chứ không phải bảng Excel, và thêm ảnh vào đúng vị trí bất kể con trỏ đang ở
+đâu trên trang.
+(Ngoại lệ: nếu bạn vừa bôi đen và `Ctrl+C` một vùng bảng từ Excel — nhiều cột, nhiều dòng —
+`Ctrl+V` luôn hiểu đó là một lần dán Summary, cho dù con trỏ đang ở đâu trên trang; công cụ
+không thêm nó thành ảnh. Khi con trỏ đang ở trong ô Summary lúc đó, chữ sẽ dán vào ô như
+bình thường; khi con trỏ ở chỗ khác, công cụ chỉ đơn giản bỏ qua lần dán đó thay vì lỡ thêm
+một ảnh chụp màn hình Excel vào làm ảnh check.)
 
 **Cách 4 — Kéo-thả.** Kéo folder hoặc ảnh thả vào khung nét đứt có ghi
 "Kéo-thả folder hoặc ảnh vào đây".
 
 ### Chọn kiểu sắp xếp cho folder
 
-Ô `Sắp xếp ảnh trong folder theo` có hai lựa chọn:
+Ô `Sắp xếp ảnh trong folder theo` ở thanh công cụ Bước 2 có hai lựa chọn:
 
 - **Tên file** (mặc định) — hiểu số đúng cách, nên `check (2)` đứng trước `check (10)`
 - **Ngày tải về (cũ → mới)** — theo thứ tự bạn tải ảnh từ web ngân hàng
+
+Ô này chỉ là lựa chọn **mặc định** cho lần chọn folder tiếp theo. Bạn không bắt buộc phải
+đổi ở đây trước — hộp thoại xác nhận hiện ra sau khi chọn folder cũng có đúng ô "Sắp xếp
+theo" này, đổi ngay trong đó và nhìn danh sách xếp lại trước mắt là được, không cần huỷ và
+làm lại. Công cụ nhớ lựa chọn gần nhất bạn xác nhận trong hộp thoại để làm mặc định cho
+lần sau.
 
 Nếu ngân hàng đặt tên file lộn xộn, hãy tải ảnh tuần tự theo đúng thứ tự Summary rồi
 chọn **Ngày tải về (cũ → mới)**. Cách này chắc chắn nhất.
@@ -81,6 +93,13 @@ Sửa tên file nếu muốn rồi bấm `Xuất PDF`. File được tải về 
 Mỗi check một trang, đầu trang ghi `Item #`, số check và số tiền. Nút `Xuất PDF` chỉ bấm
 được khi đã có ít nhất một dòng khác Cash trong Summary.
 
+Nếu trong lúc dựng PDF có một hoặc vài ảnh không mở được (file ảnh hỏng, bị lỗi), công cụ
+**không dừng lại và không mất cả file PDF** — PDF vẫn được tải về đầy đủ, chỉ riêng trang của
+(các) ảnh đó in chữ "Image unreadable" thay vì ảnh, và công cụ hiện thêm một thông báo liệt kê
+đúng những `Item #` bị ảnh hưởng để bạn biết cần thay ảnh cho đúng check nào rồi xuất lại. Đây
+là trường hợp khác với "No image": "No image" là trang của một ô trống chưa có ảnh; "Image
+unreadable" là trang có ảnh nhưng công cụ không đọc nổi file đó.
+
 ## Lưu phiên làm việc
 
 Thanh màu ở đầu trang cho biết công cụ có tự lưu được hay không.
@@ -107,10 +126,12 @@ Làm xong một hồ sơ thì bấm `Bắt đầu phiên mới` để xoá sạc
   khác, phải thả nó lên đúng thẻ đang chiếm vị trí đó — các thẻ ở giữa sẽ dịch lại một bậc,
   không phải chỉ hai thẻ tráo đổi cho nhau. Thả vào chỗ trống hay vào khung kéo-thả không có
   tác dụng gì.
-- **Một số folder có file mà Chrome không đọc được** (ví dụ do quyền của Windows), công cụ
-  sẽ lặng lẽ bỏ qua các file đó — không báo lỗi, chỉ là số ảnh nhận được ít hơn số ảnh có
-  trong folder. Sau khi chọn folder, luôn nhìn số ảnh hiện trong lưới xem có đủ như bạn
-  mong đợi không.
+- **Một số folder có file mà Chrome không đọc được** (ví dụ do quyền của Windows). Nếu bạn
+  **kéo-thả** folder đó vào (Cách 4), công cụ đếm và báo rõ số file bị bỏ qua bằng một hộp
+  thoại cảnh báo, ngay trước khi hiện danh sách xác nhận. Nếu bạn dùng nút **Chọn folder**
+  hoặc **Chọn file ảnh** (Cách 1, Cách 2), việc lọc file diễn ra trước khi tới công cụ nên
+  không có báo riêng — vì vậy dù dùng cách nào, sau khi chọn xong luôn nhìn số ảnh hiện
+  trong hộp thoại xác nhận và trong lưới xem có đủ như bạn mong đợi không.
 
 ## Xử lý sự cố
 
@@ -121,4 +142,6 @@ Làm xong một hồ sơ thì bấm `Bắt đầu phiên mới` để xoá sạc
 | Nút `Xuất PDF` bị mờ | Chưa dán Summary, hoặc mọi dòng đều là `Cash` |
 | Thấy cảnh báo "Dư N ảnh không được dùng" | Không phải lỗi — xoá các thẻ mờ ở cuối lưới (dấu `×`) nếu ảnh đó thật sự không cần |
 | Kéo thẻ thả vào khung nét đứt mà thẻ không di chuyển | Thả đúng lên thẻ ở vị trí đích, không thả vào khung nét đứt hay khoảng trống |
+| Kéo-thả folder báo "Có N file... không đọc được" | Kiểm tra lại folder gốc (quyền Windows, file đang mở ở chương trình khác), thêm ảnh còn thiếu bằng `Chọn file ảnh`, rồi nhìn lại số ảnh trong lưới cho đủ |
+| Sau khi xuất PDF, thấy thông báo "N ảnh không đọc được" | PDF vẫn tải về bình thường — mở file, tìm đúng các trang ghi "Image unreadable" theo `Item #` trong thông báo, thay ảnh cho những check đó rồi xuất lại |
 | Chrome báo trang bị quản trị viên chặn | Báo IT — cần bản đóng gói `.exe` thay thế |
