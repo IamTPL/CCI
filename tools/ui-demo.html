@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo giao diện — Công cụ tổng hợp ảnh Check</title>
+<style>
+:root {
+  --ink: #0a0a0a;
+  --ink-2: #3d3d3d;
+  --muted: #6e6e6e;
+  --faint: #9a9a9a;
+  --rule: #e4e4e4;
+  --rule-2: #f0f0f0;
+  --paper: #ffffff;
+  --sunken: #fafafa;
+
+  --ok: #0f7a3d;
+  --warn: #a35b00;
+  --danger: #b3261e;
+
+  --font: "Segoe UI Variable Text", "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ============================================================
+   Shell
+   ============================================================ */
+#app { height: 100vh; display: flex; flex-direction: column; }
+
+.topbar {
+  flex: none;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--ink);
+}
+.wordmark {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin-right: auto;
+}
+
+.workspace { flex: 1; display: flex; min-height: 0; }
+
+.sidebar {
+  flex: none;
+  width: 320px;
+  border-right: 1px solid var(--rule);
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.canvas { flex: 1; overflow-y: auto; padding: 18px 24px 40px; }
+
+/* ============================================================
+   Session dot
+   ============================================================ */
+.session { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; }
+.dot--warn { background: var(--warn); }
+
+/* ============================================================
+   Controls
+   ============================================================ */
+button {
+  font: inherit;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color .1s, background .1s, color .1s;
+}
+button:hover:not(:disabled) { border-color: var(--ink); background: var(--sunken); }
+button:disabled { color: var(--faint); border-color: var(--rule-2); cursor: not-allowed; }
+
+button.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  font-weight: 500;
+  letter-spacing: .02em;
+  padding: 8px 18px;
+}
+button.primary:hover:not(:disabled) { background: var(--ink-2); border-color: var(--ink-2); }
+button.primary:disabled { background: var(--faint); border-color: var(--faint); color: #fff; }
+
+button.quiet { border-color: transparent; padding: 6px 8px; color: var(--muted); }
+button.quiet:hover { border-color: var(--rule); color: var(--ink); background: var(--paper); }
+
+textarea, select, input[type="text"] {
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 9px 10px;
+  width: 100%;
+}
+textarea { min-height: 68px; resize: vertical; font-size: 12.5px; line-height: 1.5; }
+select { cursor: pointer; padding: 6px 8px; width: auto; }
+
+:is(button, textarea, select, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.icon { width: 15px; height: 15px; flex: none; }
+
+/* ============================================================
+   Sidebar — summary
+   ============================================================ */
+.sb-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ink);
+  margin-bottom: 12px;
+}
+.sb-head .count { margin-left: auto; font-size: 12px; color: var(--muted); }
+
+.sb-block { margin-bottom: 22px; }
+
+.sum-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 12px; }
+.sum-table th {
+  text-align: left;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--rule);
+}
+.sum-table th:last-child, .sum-table td:last-child { text-align: right; }
+.sum-table td { padding: 6px 0; border-bottom: 1px solid var(--rule-2); }
+.sum-table td:first-child { color: var(--faint); width: 26px; }
+.sum-table tr.is-cash td { color: var(--faint); }
+.sum-table tr.is-cash td:nth-child(2) { text-decoration: line-through; }
+.sum-table tr.total td {
+  border-bottom: none;
+  border-top: 1px solid var(--ink);
+  padding-top: 8px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.sum-table tr.total td:first-child { color: var(--muted); font-weight: 400; }
+
+.hint { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+
+.field { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+
+/* ============================================================
+   Canvas — toolbar
+   ============================================================ */
+.cv-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ink);
+  margin-bottom: 12px;
+}
+.cv-head .count { margin-left: auto; font-size: 12px; color: var(--muted); }
+
+.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+.toolbar .spacer { margin-left: auto; }
+
+.dropzone {
+  border: 1px dashed var(--rule);
+  border-radius: 2px;
+  padding: 14px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12.5px;
+  margin-bottom: 18px;
+}
+.dropzone.hot { border-color: var(--ink); border-style: solid; color: var(--ink); }
+
+.note {
+  font-size: 12.5px;
+  padding: 6px 0 6px 12px;
+  border-left: 3px solid;
+  margin-bottom: 8px;
+}
+.note--warn { border-color: var(--warn); color: var(--warn); }
+.note--ok { border-color: var(--ok); color: var(--ok); }
+
+/* ============================================================
+   Canvas — grid
+   ============================================================ */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+  gap: 20px 18px;
+  margin-top: 16px;
+}
+
+.card { cursor: pointer; }
+.card .frame {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  aspect-ratio: 4 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+  transition: border-color .1s;
+}
+.card:hover .frame { border-color: var(--ink); }
+.card.dragover .frame { outline: 2px solid var(--ink); outline-offset: -1px; }
+.card img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+.card .del {
+  position: absolute;
+  top: 5px; right: 5px;
+  width: 22px; height: 22px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  background: rgba(255,255,255,.94);
+  color: var(--muted);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0;
+  transition: opacity .1s, background .1s, color .1s, border-color .1s;
+}
+.card:hover .del { opacity: 1; }
+.card .del:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+.card .meta { display: flex; align-items: baseline; gap: 7px; margin-top: 7px; font-size: 12.5px; }
+.card .seq { color: var(--faint); font-size: 11px; letter-spacing: .04em; }
+.card .item { font-weight: 600; }
+.card .chk { color: var(--muted); }
+.card .amt { margin-left: auto; color: var(--muted); font-size: 12px; }
+
+.card.extra .frame { border-style: dashed; }
+.card.extra .frame img { opacity: .38; }
+.card.extra .meta { color: var(--faint); }
+.card.extra .item { font-weight: 400; color: var(--faint); }
+
+.card .gapbox {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--faint); font-size: 12px;
+  background: repeating-linear-gradient(45deg, #fff, #fff 7px, #f7f7f7 7px, #f7f7f7 14px);
+}
+.card.gap .frame { border-style: dashed; }
+
+/* ============================================================
+   Viewer overlay
+   ============================================================ */
+dialog {
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  padding: 0;
+  max-width: 92vw;
+  width: 900px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 24px 60px -12px rgba(10,10,10,.35);
+}
+dialog::backdrop { background: rgba(10,10,10,.55); }
+
+.vw-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--rule);
+}
+.vw-item { font-family: var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: -.01em; }
+.vw-chk { font-size: 15px; color: var(--muted); }
+.vw-amt { font-size: 15px; font-weight: 600; margin-left: auto; }
+
+.vw-body { padding: 20px; background: var(--sunken); display: flex; align-items: center; justify-content: center; }
+.vw-body img { max-width: 100%; max-height: 62vh; display: block; border: 1px solid var(--rule); background: #fff; }
+
+.vw-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--rule);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.vw-foot .pos { margin-left: auto; margin-right: auto; }
+.vw-tip { font-size: 12px; color: var(--faint); }
+
+/* ============================================================
+   Demo banner (not part of the design)
+   ============================================================ */
+.demo-flag {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--ink); color: #fff;
+  font-size: 11.5px; padding: 6px 20px; text-align: center;
+  letter-spacing: .04em; z-index: 99;
+}
+.canvas { padding-bottom: 56px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="wordmark">Công cụ tổng hợp ảnh Check</div>
+    <div class="session"><span class="dot"></span> Đã lưu tự động</div>
+    <button class="quiet" id="btnSession">Lưu ra file</button>
+    <button class="quiet">Phiên mới</button>
+    <button class="primary" id="btnExport">Xuất PDF · 5 trang</button>
+  </header>
+
+  <div class="workspace">
+
+    <aside class="sidebar">
+      <div class="sb-head">
+        <span class="label">Summary</span>
+        <span class="count">7 dòng · 2 Cash</span>
+      </div>
+
+      <div class="sb-block">
+        <textarea placeholder="Bôi đen bảng trong Excel, Ctrl+C, rồi Ctrl+V vào đây."></textarea>
+        <p class="hint">Dán đè để thay bảng khác.</p>
+      </div>
+
+      <table class="sum-table">
+        <thead>
+          <tr><th>#</th><th>Number</th><th>Amount</th></tr>
+        </thead>
+        <tbody id="sumBody"></tbody>
+      </table>
+
+      <div class="sb-block" style="margin-top:22px">
+        <div class="sb-head"><span class="label">Nhập ảnh</span></div>
+        <label class="field">Sắp xếp folder theo
+          <select><option>Tên file</option><option>Ngày tải về</option></select>
+        </label>
+      </div>
+    </aside>
+
+    <main class="canvas">
+      <div class="cv-head">
+        <span class="label">Ảnh check</span>
+        <span class="count" id="cvCount"></span>
+      </div>
+
+      <div class="toolbar">
+        <button>Chọn folder</button>
+        <button>Chọn file ảnh</button>
+        <button>Chèn ô trống</button>
+      </div>
+
+      <div class="dropzone" id="dz">Kéo-thả folder hoặc ảnh vào đây · hoặc chụp bằng Win+Shift+S rồi Ctrl+V</div>
+
+      <div class="note note--warn">Dư 2 ảnh không được dùng.</div>
+
+      <div class="grid" id="grid"></div>
+    </main>
+
+  </div>
+</div>
+
+<dialog id="viewer">
+  <div class="vw-head">
+    <span class="vw-item" id="vwItem"></span>
+    <span class="vw-chk" id="vwChk"></span>
+    <span class="vw-amt" id="vwAmt"></span>
+  </div>
+  <div class="vw-body"><img id="vwImg" alt=""></div>
+  <div class="vw-foot">
+    <button id="vwPrev">← Trước</button>
+    <span class="pos" id="vwPos"></span>
+    <button id="vwNext">Sau →</button>
+    <span class="vw-tip">Esc để đóng · phím ← → để lướt</span>
+  </div>
+</dialog>
+
+<div class="demo-flag">DEMO GIAO DIỆN — dữ liệu giả, không có chức năng thật. Bấm vào một thẻ ảnh để xem lớp phủ phóng to.</div>
+
+<script>
+// ---- fake data ------------------------------------------------------------
+const SUMMARY = [
+  { item: '1', number: 'Cash', amount: '15,400.00', cash: true },
+  { item: '2', number: 'Cash', amount: '15,400.00', cash: true },
+  { item: '3', number: '102',  amount: '12,740.56' },
+  { item: '4', number: '103',  amount: '7,623.63' },
+  { item: '5', number: '104',  amount: '6,389.97' },
+  { item: '6', number: '105',  amount: '5,202.20' },
+  { item: '7', number: '106',  amount: '4,770.64' },
+];
+
+// Fake bank-website screenshot, close to the real one: a highlighted header
+// strip with the check number and amount, then the cheque body underneath.
+function checkImage(n, num, amount) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="470" viewBox="0 0 800 470">
+    <rect width="800" height="470" fill="#fff"/>
+    <rect x="0" y="0" width="800" height="104" fill="#fdfdfd" stroke="#e8e8e8"/>
+    <rect x="14" y="14" width="150" height="22" fill="#fff8b0"/>
+    <text x="18" y="31" font-family="Arial" font-size="15" font-weight="bold" fill="#111">Check ${n} of 33</text>
+    <rect x="14" y="56" width="205" height="22" fill="#fff8b0"/>
+    <text x="18" y="73" font-family="Arial" font-size="15" font-weight="bold" fill="#111">Check amount  $${amount}</text>
+    <rect x="600" y="52" width="180" height="30" fill="#fff8b0"/>
+    <text x="612" y="73" font-family="Arial" font-size="17" fill="#111">Number #${num}</text>
+    <text x="120" y="148" font-family="Arial" font-size="14" font-weight="bold" fill="#1a5fb4">Front</text>
+    <text x="200" y="148" font-family="Arial" font-size="14" fill="#888">Back</text>
+    <rect x="110" y="168" width="580" height="270" fill="#fff" stroke="#333"/>
+    <rect x="110" y="168" width="580" height="12" fill="#7a1f3d"/>
+    <text x="128" y="205" font-family="Arial" font-size="11" fill="#333">Internal Ref #</text>
+    <text x="128" y="219" font-family="Arial" font-size="11" fill="#333">321441816</text>
+    <text x="250" y="212" font-family="Arial" font-size="17" font-weight="bold" fill="#111">CareFirst</text>
+    <text x="560" y="200" font-family="Arial" font-size="11" fill="#333">Check #</text>
+    <text x="560" y="216" font-family="Arial" font-size="14" fill="#111">23038217${num}</text>
+    <rect x="545" y="228" width="120" height="30" fill="none" stroke="#666"/>
+    <text x="552" y="248" font-family="Arial" font-size="11" fill="#333">04/20/26</text>
+    <text x="128" y="285" font-family="Arial" font-size="11" fill="#333">PAY TO THE</text>
+    <text x="128" y="298" font-family="Arial" font-size="11" fill="#333">ORDER OF:</text>
+    <text x="235" y="292" font-family="Arial" font-size="14" font-weight="bold" fill="#111">BLUE BRUSH DENTAL</text>
+    <text x="500" y="292" font-family="Arial" font-size="11" fill="#333">AMOUNT</text>
+    <rect x="545" y="276" width="125" height="22" fill="none" stroke="#666"/>
+    <text x="551" y="292" font-family="Arial" font-size="13" fill="#111">$*****${amount}</text>
+    <text x="128" y="325" font-family="Arial" font-size="12" fill="#111">EXACTLY ${num} THOUSAND AND 00/100 DOLLARS</text>
+    <text x="128" y="365" font-family="Arial" font-size="10" fill="#333">WELLS FARGO BANK, N.A.</text>
+    <text x="280" y="365" font-family="Arial" font-size="11" fill="#111">** NOT VALID OVER $200 **</text>
+    <path d="M540 350 q 22 -18 42 4 t 44 -2" stroke="#222" fill="none" stroke-width="1.6"/>
+    <text x="190" y="415" font-family="Courier New" font-size="14" fill="#111">#23038217${num}#  #031100225#  8017403067#</text>
+  </svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+// image slots: 5 mapped, 1 gap example, 2 surplus
+const TARGETS = SUMMARY.filter(r => !r.cash);
+const IMAGES = [
+  { kind: 'image', n: 1, num: '102', amount: '12,740.56' },
+  { kind: 'image', n: 2, num: '103', amount: '7,623.63' },
+  { kind: 'image', n: 3, num: '104', amount: '6,389.97' },
+  { kind: 'image', n: 4, num: '105', amount: '5,202.20' },
+  { kind: 'image', n: 5, num: '106', amount: '4,770.64' },
+  { kind: 'image', n: 6, num: '107', amount: '2,110.00' },
+  { kind: 'image', n: 7, num: '108', amount: '980.45' },
+];
+
+// ---- icons ----------------------------------------------------------------
+const NS = 'http://www.w3.org/2000/svg';
+function icon(paths) {
+  const s = document.createElementNS(NS, 'svg');
+  s.setAttribute('class', 'icon');
+  s.setAttribute('viewBox', '0 0 16 16');
+  s.setAttribute('fill', 'none');
+  s.setAttribute('stroke', 'currentColor');
+  s.setAttribute('stroke-width', '1.5');
+  s.setAttribute('stroke-linecap', 'round');
+  s.setAttribute('stroke-linejoin', 'round');
+  for (const d of paths) {
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', d);
+    s.appendChild(p);
+  }
+  return s;
+}
+const X_ICON = ['M4.5 4.5 11.5 11.5', 'M11.5 4.5 4.5 11.5'];
+
+// ---- render summary -------------------------------------------------------
+const sumBody = document.getElementById('sumBody');
+for (const r of SUMMARY) {
+  const tr = document.createElement('tr');
+  if (r.cash) tr.className = 'is-cash';
+  const a = document.createElement('td'); a.textContent = r.item;
+  const b = document.createElement('td'); b.textContent = r.number;
+  const c = document.createElement('td'); c.textContent = r.amount;
+  tr.append(a, b, c);
+  sumBody.appendChild(tr);
+}
+const totalRow = document.createElement('tr');
+totalRow.className = 'total';
+const t1 = document.createElement('td'); t1.textContent = '';
+const t2 = document.createElement('td'); t2.textContent = 'Tổng';
+const t3 = document.createElement('td'); t3.textContent = '67,527.00';
+totalRow.append(t1, t2, t3);
+sumBody.appendChild(totalRow);
+
+// ---- render grid ----------------------------------------------------------
+const grid = document.getElementById('grid');
+document.getElementById('cvCount').textContent = IMAGES.length + ' ảnh · ' + TARGETS.length + ' cần ảnh';
+
+IMAGES.forEach((img, i) => {
+  const row = TARGETS[i];
+  const card = document.createElement('div');
+  card.className = 'card' + (row ? '' : ' extra');
+  card.tabIndex = 0;
+
+  const frame = document.createElement('div');
+  frame.className = 'frame';
+  const im = document.createElement('img');
+  im.src = checkImage(img.n, img.num, img.amount);
+  im.alt = '';
+  frame.appendChild(im);
+
+  const del = document.createElement('button');
+  del.className = 'del';
+  del.title = 'Xoá';
+  del.setAttribute('aria-label', 'Xoá');
+  del.appendChild(icon(X_ICON));
+  del.onclick = (e) => { e.stopPropagation(); alert('Demo: nút xoá'); };
+  frame.appendChild(del);
+
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  const seq = document.createElement('span'); seq.className = 'seq';
+  seq.textContent = String(i + 1).padStart(2, '0');
+  meta.appendChild(seq);
+  if (row) {
+    const it = document.createElement('span'); it.className = 'item'; it.textContent = 'Item #' + row.item;
+    const ck = document.createElement('span'); ck.className = 'chk'; ck.textContent = '#' + row.number;
+    const am = document.createElement('span'); am.className = 'amt'; am.textContent = row.amount;
+    meta.append(it, ck, am);
+  } else {
+    const it = document.createElement('span'); it.className = 'item'; it.textContent = 'Không dùng đến';
+    meta.appendChild(it);
+  }
+
+  card.append(frame, meta);
+  card.onclick = () => openViewer(i);
+  card.onkeydown = (e) => { if (e.key === 'Enter') openViewer(i); };
+  grid.appendChild(card);
+});
+
+// gap example appended at the end so the treatment is visible
+const gapCard = document.createElement('div');
+gapCard.className = 'card gap';
+const gFrame = document.createElement('div');
+gFrame.className = 'frame';
+const gBox = document.createElement('div');
+gBox.className = 'gapbox';
+gBox.textContent = 'Ô trống';
+gFrame.appendChild(gBox);
+const gMeta = document.createElement('div');
+gMeta.className = 'meta';
+const gSeq = document.createElement('span'); gSeq.className = 'seq'; gSeq.textContent = '08';
+const gIt = document.createElement('span'); gIt.className = 'item'; gIt.textContent = 'Chưa có ảnh';
+gMeta.append(gSeq, gIt);
+gapCard.append(gFrame, gMeta);
+grid.appendChild(gapCard);
+
+// ---- viewer ---------------------------------------------------------------
+const viewer = document.getElementById('viewer');
+let vwIndex = 0;
+
+function openViewer(i) {
+  vwIndex = i;
+  paintViewer();
+  if (!viewer.open) viewer.showModal();
+}
+function paintViewer() {
+  const img = IMAGES[vwIndex];
+  const row = TARGETS[vwIndex];
+  document.getElementById('vwImg').src = checkImage(img.n, img.num, img.amount);
+  document.getElementById('vwItem').textContent = row ? 'Item #' + row.item : 'Không dùng đến';
+  document.getElementById('vwChk').textContent = row ? 'Check #' + row.number : '';
+  document.getElementById('vwAmt').textContent = row ? '$' + row.amount : '';
+  document.getElementById('vwPos').textContent = (vwIndex + 1) + ' / ' + IMAGES.length;
+  document.getElementById('vwPrev').disabled = vwIndex === 0;
+  document.getElementById('vwNext').disabled = vwIndex === IMAGES.length - 1;
+}
+document.getElementById('vwPrev').onclick = () => { if (vwIndex > 0) { vwIndex--; paintViewer(); } };
+document.getElementById('vwNext').onclick = () => { if (vwIndex < IMAGES.length - 1) { vwIndex++; paintViewer(); } };
+viewer.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft' && vwIndex > 0) { vwIndex--; paintViewer(); }
+  if (e.key === 'ArrowRight' && vwIndex < IMAGES.length - 1) { vwIndex++; paintViewer(); }
+});
+
+// ---- drop zone hover demo --------------------------------------------------
+const dz = document.getElementById('dz');
+dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('hot'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('hot'));
+dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('hot'); });
+document.getElementById('btnExport').onclick = () => alert('Demo: đây là nút Xuất PDF');
+document.getElementById('btnSession').onclick = () => alert('Demo: lưu phiên ra file');
+</script>
+</body>
+</html>
