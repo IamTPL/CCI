@@ -180,8 +180,8 @@ function summaryStatusText(): string {
   return `Đã nhận ${total} dòng · ${cash} dòng Cash (bỏ qua) · ${total - cash} check cần ảnh`
 }
 
-function renderSummarySection(): HTMLElement {
-  const section = el('section')
+function renderSideNav(): HTMLElement {
+  const section = el('aside', 'sidenav')
   section.appendChild(sectionHead('1', 'Dán bảng Summary từ Excel'))
 
   const textarea = el('textarea')
@@ -416,8 +416,8 @@ function renderCard(
   return card
 }
 
-function renderImagesSection(): HTMLElement {
-  const section = el('section')
+function renderContent(): HTMLElement {
+  const section = el('main', 'content')
   section.appendChild(sectionHead('2', 'Thêm ảnh check'))
 
   const bar = el('div', 'toolbar')
@@ -531,26 +531,10 @@ function downloadBlob(blob: Blob, fileName: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }
 
-function renderExportSection(): HTMLElement {
-  const section = el('section', 'section--sticky')
-  section.appendChild(sectionHead('3', 'Xuất PDF'))
-
+function renderExportControls(): HTMLButtonElement {
   const { pairs } = buildMapping(state.summary, state.images)
 
-  const bar = el('div', 'toolbar')
-  const label = el('label', 'field', 'Tên file: ')
-  const nameInput = el('input')
-  nameInput.type = 'text'
-  nameInput.value = state.pdfFileName
-  nameInput.size = 26
-  nameInput.oninput = () => {
-    state = { ...state, pdfFileName: nameInput.value }
-    scheduleSave()
-  }
-  label.appendChild(nameInput)
-  label.append('.pdf')
-
-  const exportBtn = iconButton('download', 'Xuất PDF', 'primary')
+  const exportBtn = iconButton('download', `Xuất PDF · ${pairs.length} trang`, 'btn btn--primary btn--lg')
   exportBtn.disabled = pairs.length === 0
   exportBtn.onclick = async () => {
     flushPendingReparse()
@@ -573,43 +557,18 @@ function renderExportSection(): HTMLElement {
     } catch (error) {
       window.alert('Xuất PDF thất bại: ' + (error instanceof Error ? error.message : String(error)))
     } finally {
-      if (originalLabel) originalLabel.textContent = 'Xuất PDF'
+      if (originalLabel) originalLabel.textContent = `Xuất PDF · ${pairs.length} trang`
       exportBtn.disabled = false
     }
   }
 
-  bar.append(label, exportBtn)
-  section.appendChild(bar)
-
-  const canExport = pairs.length > 0
-  const statusLine = note(
-    canExport ? 'ok' : 'warn',
-    canExport
-      ? `File PDF sẽ có ${pairs.length} trang. Các dòng Cash không sinh trang.`
-      : 'Chưa xuất được — cần dán bảng Summary có ít nhất một dòng khác Cash.',
-  )
-  section.appendChild(statusLine)
-
-  return section
+  return exportBtn
 }
 
-function renderSessionBanner(): HTMLElement {
-  const bar = el('div', storageWorks ? 'banner banner--ok' : 'banner banner--warn')
-  bar.appendChild(icon(storageWorks ? 'check-circle' : 'alert'))
+function renderSessionControls(): HTMLElement {
+  const bar = el('div', 'topnav__group')
 
-  if (storageWorks) {
-    bar.appendChild(el('span', undefined, 'Phiên làm việc được lưu tự động trên máy này.'))
-  } else {
-    bar.appendChild(
-      el(
-        'span',
-        undefined,
-        'Trình duyệt không lưu được phiên tự động. Hãy bấm "Lưu phiên" trước khi đóng tab.',
-      ),
-    )
-  }
-
-  const saveBtn = el('button', undefined, 'Lưu phiên ra file')
+  const saveBtn = el('button', 'btn btn--ghost', 'Lưu phiên ra file')
   saveBtn.onclick = async () => {
     flushPendingReparse()
     const blob = await exportSessionBlob(state)
@@ -633,10 +592,10 @@ function renderSessionBanner(): HTMLElement {
       window.alert('Không mở được file phiên: ' + (error instanceof Error ? error.message : String(error)))
     }
   }
-  const openBtn = el('button', undefined, 'Mở phiên từ file')
+  const openBtn = el('button', 'btn btn--ghost', 'Mở phiên từ file')
   openBtn.onclick = () => openInput.click()
 
-  const resetBtn = el('button', undefined, 'Bắt đầu phiên mới')
+  const resetBtn = el('button', 'btn btn--ghost', 'Bắt đầu phiên mới')
   resetBtn.onclick = async () => {
     if (hasUnsavedWork() && !window.confirm('Xoá toàn bộ Summary và ảnh hiện tại?')) return
     await clearState()
@@ -649,6 +608,22 @@ function renderSessionBanner(): HTMLElement {
   return bar
 }
 
+function renderTopNav(): HTMLElement {
+  const bar = el('header', 'topnav')
+  bar.appendChild(el('span', 'topnav__title', 'Công cụ tổng hợp ảnh Check'))
+
+  const status = el('span', 'badge badge--neutral')
+  status.appendChild(el('span', storageWorks ? 'dot' : 'dot dot--warning'))
+  status.appendChild(
+    el('span', undefined, storageWorks ? 'Đã lưu tự động' : 'Chưa lưu tự động'),
+  )
+  bar.appendChild(status)
+
+  bar.appendChild(renderSessionControls())
+  bar.appendChild(renderExportControls())
+  return bar
+}
+
 function render(): void {
   if (!appRoot) return
 
@@ -657,12 +632,23 @@ function render(): void {
     ? (document.activeElement as HTMLTextAreaElement).selectionStart
     : null
 
+  // A full re-render loses both panes' scroll offsets. With 33 cards the grid
+  // would jump back to the top on every add, delete or keystroke.
+  const sideScroll = appRoot.querySelector('.sidenav')?.scrollTop ?? 0
+  const contentScroll = appRoot.querySelector('.content')?.scrollTop ?? 0
+
   appRoot.replaceChildren()
-  appRoot.appendChild(el('h1', undefined, 'Công cụ tổng hợp ảnh Check → PDF'))
-  appRoot.appendChild(renderSessionBanner())
-  appRoot.appendChild(renderSummarySection())
-  appRoot.appendChild(renderImagesSection())
-  appRoot.appendChild(renderExportSection())
+  appRoot.appendChild(renderTopNav())
+
+  const workspace = el('div', 'workspace')
+  workspace.appendChild(renderSideNav())
+  workspace.appendChild(renderContent())
+  appRoot.appendChild(workspace)
+
+  const side = appRoot.querySelector('.sidenav')
+  if (side) side.scrollTop = sideScroll
+  const content = appRoot.querySelector('.content')
+  if (content) content.scrollTop = contentScroll
 
   if (activeIsTextarea) {
     const textarea = appRoot.querySelector('textarea')
