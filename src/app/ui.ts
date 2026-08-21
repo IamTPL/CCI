@@ -534,7 +534,7 @@ function downloadBlob(blob: Blob, fileName: string): void {
 function renderExportControls(): HTMLButtonElement {
   const { pairs } = buildMapping(state.summary, state.images)
 
-  const exportBtn = iconButton('download', `Xuất PDF · ${pairs.length} trang`, 'btn btn--primary btn--lg')
+  const exportBtn = iconButton('download', 'Xuất PDF', 'btn btn--primary btn--lg')
   exportBtn.disabled = pairs.length === 0
   exportBtn.onclick = async () => {
     flushPendingReparse()
@@ -557,7 +557,7 @@ function renderExportControls(): HTMLButtonElement {
     } catch (error) {
       window.alert('Xuất PDF thất bại: ' + (error instanceof Error ? error.message : String(error)))
     } finally {
-      if (originalLabel) originalLabel.textContent = `Xuất PDF · ${pairs.length} trang`
+      if (originalLabel) originalLabel.textContent = 'Xuất PDF'
       exportBtn.disabled = false
     }
   }
