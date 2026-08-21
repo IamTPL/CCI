@@ -123,9 +123,10 @@ body {
 
 .sidenav {
   flex: none;
-  width: 300px;
+  width: 340px;
   border-right: var(--border-width) solid var(--color-border);
   overflow-y: auto;
+  overflow-x: hidden;
   padding: var(--spacing-4);
 }
 
@@ -212,14 +213,18 @@ body {
   line-height: 1.4286;
   color: var(--color-text-primary);
   width: 100%;
+  min-width: 0;
   border: 0;
   outline: none;
   background: transparent;
   padding: var(--spacing-1);
   resize: vertical;
 }
-.input textarea { min-height: 64px; }
+.input textarea { min-height: 180px; }
 .input textarea::placeholder, .input input::placeholder { color: var(--color-text-secondary); }
+
+.input--compact { width: 200px; padding: 0 var(--spacing-2); }
+.input--compact input { padding: var(--spacing-1) 0; }
 
 select.select {
   font: inherit;
@@ -230,6 +235,7 @@ select.select {
   border: var(--border-width) solid var(--color-border-emphasized);
   border-radius: var(--radius-element);
   padding: 0 var(--spacing-2);
+  max-width: 100%;
   cursor: pointer;
 }
 select.select:focus-within { border-color: var(--color-accent); }
@@ -285,12 +291,12 @@ select.select:focus-within { border-color: var(--color-accent); }
   font-size: var(--font-size-base);
   font-weight: 600;
   color: var(--color-text-secondary);
-  padding: var(--spacing-2) var(--spacing-3);
+  padding: var(--spacing-2);
   border-bottom: var(--border-width) solid var(--color-border);
 }
 .table td {
   font-size: var(--font-size-base);
-  padding: var(--spacing-2) var(--spacing-3);
+  padding: var(--spacing-2);
   border-bottom: var(--border-width) solid var(--color-border);
 }
 .table tbody tr:last-child td { border-bottom: 0; }
@@ -363,7 +369,7 @@ select.select:focus-within { border-color: var(--color-accent); }
 
 .card__frame {
   position: relative;
-  aspect-ratio: 4 / 3;
+  height: 120px;
   border-radius: var(--radius-element);
   background: var(--color-background-muted);
   box-shadow: inset 0 0 0 1px var(--color-border);

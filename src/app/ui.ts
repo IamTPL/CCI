@@ -134,18 +134,11 @@ function iconButton(name: IconName, label: string, className?: string): HTMLButt
   return button
 }
 
-function note(kind: 'ok' | 'warn', text: string): HTMLDivElement {
-  const box = el('div', kind === 'ok' ? 'status-ok' : 'warn')
-  box.appendChild(icon(kind === 'ok' ? 'check-circle' : 'alert'))
+function banner(kind: 'warning' | 'info', text: string): HTMLElement {
+  const box = el('div', `banner banner--${kind}`)
+  box.appendChild(icon(kind === 'warning' ? 'alert' : 'check-circle'))
   box.appendChild(el('span', undefined, text))
   return box
-}
-
-function sectionHead(step: string, title: string): HTMLDivElement {
-  const head = el('div', 'section-head')
-  head.appendChild(el('span', 'step', step))
-  head.appendChild(el('h2', undefined, title))
-  return head
 }
 
 const thumbUrls = new Map<string, string>()
@@ -214,7 +207,6 @@ function renderSideNav(): HTMLElement {
 
   if (state.summary.length > 0) pane.appendChild(renderSummaryTable())
 
-  pane.appendChild(renderExportField())
   return pane
 }
 
@@ -274,53 +266,6 @@ function renderExportStatus(): HTMLElement {
     ),
   )
   return box
-}
-
-function renderExportField(): HTMLElement {
-  const wrap = el('div')
-
-  const head = el('div', 'section-head')
-  head.appendChild(el('h2', 'heading-4', 'Nhập ảnh'))
-  wrap.appendChild(head)
-
-  const sortLabel = el('label', 'field')
-  sortLabel.appendChild(el('span', undefined, 'Sắp xếp folder theo'))
-  const sortSelect = el('select', 'select')
-  for (const [value, text] of [
-    ['name', 'Tên file'],
-    ['date', 'Ngày tải về (cũ → mới)'],
-  ] as const) {
-    const opt = el('option', undefined, text)
-    opt.value = value
-    sortSelect.appendChild(opt)
-  }
-  sortSelect.value = state.folderSortMode
-  sortSelect.onchange = () => {
-    state = { ...state, folderSortMode: sortSelect.value as SortMode }
-    scheduleSave()
-  }
-  sortLabel.appendChild(sortSelect)
-  wrap.appendChild(sortLabel)
-
-  const nameHead = el('div', 'section-head')
-  nameHead.style.marginTop = '24px'
-  nameHead.appendChild(el('h2', 'heading-4', 'Tên file PDF'))
-  wrap.appendChild(nameHead)
-
-  const nameWrap = el('div', 'input')
-  const nameInput = el('input')
-  nameInput.type = 'text'
-  nameInput.value = state.pdfFileName
-  nameInput.oninput = () => {
-    state = { ...state, pdfFileName: nameInput.value }
-    scheduleSave()
-  }
-  nameWrap.appendChild(nameInput)
-  wrap.appendChild(nameWrap)
-
-  wrap.appendChild(el('p', 'supporting', `Sẽ lưu thành ${sanitiseFileName(state.pdfFileName)}.pdf`))
-  wrap.appendChild(renderExportStatus())
-  return wrap
 }
 
 /**
@@ -455,12 +400,15 @@ function renderCard(
   isExtra: boolean,
   info: CardInfo | null,
 ): HTMLElement {
-  const card = el('div', isExtra ? 'card extra' : 'card')
+  const card = el(
+    'div',
+    'card' + (isExtra ? ' is-extra' : '') + (entry.kind === 'gap' ? ' is-gap' : ''),
+  )
   card.draggable = true
+  card.tabIndex = 0
   card.dataset['index'] = String(index)
 
-  card.appendChild(el('div', 'seq', `${index + 1}`))
-
+  const frame = el('div', 'card__frame')
   if (entry.kind === 'image') {
     const img = el('img')
     // Otherwise the <img> becomes the drag source instead of the card: the
@@ -469,32 +417,37 @@ function renderCard(
     img.src = thumbUrl(entry)
     img.alt = entry.fileName
     img.title = entry.fileName
-    card.appendChild(img)
+    frame.appendChild(img)
   } else {
-    card.appendChild(el('div', 'gapbox', 'Ô trống'))
+    frame.textContent = 'Ô trống'
   }
 
-  const meta = el('div', 'meta')
-  if (info) {
-    const itemLine = el('div')
-    itemLine.appendChild(el('b', undefined, `Item #${info.itemNo}`))
-    meta.appendChild(itemLine)
-    meta.appendChild(el('div', undefined, `Check #${info.numberNo}`))
-    meta.appendChild(el('div', undefined, info.amountRaw))
-  } else {
-    meta.textContent = 'Không dùng đến'
-  }
-  card.appendChild(meta)
-
-  const del = el('button', 'del')
-  del.appendChild(icon('close'))
+  const del = el('button', 'card__del')
   del.title = 'Xoá'
   del.setAttribute('aria-label', 'Xoá')
+  del.appendChild(icon('close'))
   del.onclick = (e) => {
     e.stopPropagation()
     setImages(removeById(state.images, entry.id))
   }
-  card.appendChild(del)
+  frame.appendChild(del)
+  card.appendChild(frame)
+
+  const meta = el('div', 'card__meta')
+  meta.appendChild(el('span', 'card__seq', String(index + 1).padStart(2, '0')))
+  meta.appendChild(el('span', 'card__item', info ? `Item #${info.itemNo}` : 'Không dùng đến'))
+  if (info) meta.appendChild(el('span', 'card__amt', info.amountRaw))
+  card.appendChild(meta)
+
+  const sub = el('div', 'card__sub')
+  if (entry.kind === 'gap') {
+    sub.appendChild(el('span', 'badge badge--warning', 'Chưa có ảnh'))
+  } else if (info) {
+    sub.appendChild(el('span', 'badge badge--blue', `Check #${info.numberNo}`))
+  } else {
+    sub.appendChild(el('span', 'badge badge--warning', 'Dư'))
+  }
+  card.appendChild(sub)
 
   card.addEventListener('dragstart', (e) => {
     e.dataTransfer?.setData('text/x-card-index', String(index))
@@ -519,8 +472,17 @@ function renderCard(
 }
 
 function renderContent(): HTMLElement {
-  const section = el('main', 'content')
-  section.appendChild(sectionHead('2', 'Thêm ảnh check'))
+  const pane = el('main', 'content')
+  const { pairs, warnings, extraImages } = buildMapping(state.summary, state.images)
+
+  const head = el('div', 'section-head')
+  head.appendChild(el('h2', 'heading-4', 'Ảnh check'))
+  head.appendChild(
+    el('span', 'badge badge--blue', `${state.images.length} ảnh · ${pairs.length} cần ảnh`),
+  )
+  pane.appendChild(head)
+
+  pane.appendChild(renderExportStatus())
 
   const bar = el('div', 'toolbar')
 
@@ -544,15 +506,35 @@ function renderContent(): HTMLElement {
     fileInput.value = ''
   }
 
-  const folderBtn = iconButton('folder', 'Chọn folder')
+  const folderBtn = iconButton('folder', 'Chọn folder', 'btn')
   folderBtn.onclick = () => folderInput.click()
-  const fileBtn = iconButton('image', 'Chọn file ảnh')
+  const fileBtn = iconButton('image', 'Chọn file ảnh', 'btn')
   fileBtn.onclick = () => fileInput.click()
-  const gapBtn = iconButton('plus', 'Chèn ô trống vào cuối')
+  const gapBtn = iconButton('plus', 'Chèn ô trống vào cuối', 'btn btn--ghost')
   gapBtn.onclick = () => setImages(insertGap(state.images, state.images.length, newId()))
 
   bar.append(folderBtn, fileBtn, gapBtn, folderInput, fileInput)
-  section.appendChild(bar)
+
+  const sortLabel = el('label', 'field')
+  sortLabel.appendChild(el('span', undefined, 'Sắp xếp folder theo'))
+  const sortSelect = el('select', 'select')
+  for (const [value, text] of [
+    ['name', 'Tên file'],
+    ['date', 'Ngày tải về (cũ → mới)'],
+  ] as const) {
+    const opt = el('option', undefined, text)
+    opt.value = value
+    sortSelect.appendChild(opt)
+  }
+  sortSelect.value = state.folderSortMode
+  sortSelect.onchange = () => {
+    state = { ...state, folderSortMode: sortSelect.value as SortMode }
+    scheduleSave()
+  }
+  sortLabel.appendChild(sortSelect)
+  bar.appendChild(sortLabel)
+
+  pane.appendChild(bar)
 
   const dropzone = el('div', 'dropzone')
   dropzone.appendChild(icon('upload'))
@@ -582,10 +564,9 @@ function renderContent(): HTMLElement {
     }
     await addFilesAsBatch(files, 'drop')
   })
-  section.appendChild(dropzone)
+  pane.appendChild(dropzone)
 
-  const { pairs, warnings, extraImages } = buildMapping(state.summary, state.images)
-  for (const w of warnings) section.appendChild(note('warn', w))
+  for (const w of warnings) pane.appendChild(banner('warning', w))
 
   const extraIds = new Set(extraImages.map((x) => x.id))
   const grid = el('div', 'grid')
@@ -597,11 +578,11 @@ function renderContent(): HTMLElement {
     grid.appendChild(renderCard(entry, i, extraIds.has(entry.id), info))
   })
   if (state.images.length === 0) {
-    grid.appendChild(note('warn', 'Chưa có ảnh nào.'))
+    grid.appendChild(banner('warning', 'Chưa có ảnh nào.'))
   }
-  section.appendChild(grid)
+  pane.appendChild(grid)
 
-  return section
+  return pane
 }
 
 function downloadBlob(blob: Blob, fileName: string): void {
@@ -705,6 +686,18 @@ function renderTopNav(): HTMLElement {
   bar.appendChild(status)
 
   bar.appendChild(renderSessionControls())
+
+  const nameWrap = el('div', 'input input--compact')
+  const nameInput = el('input')
+  nameInput.type = 'text'
+  nameInput.value = state.pdfFileName
+  nameInput.oninput = () => {
+    state = { ...state, pdfFileName: nameInput.value }
+    scheduleSave()
+  }
+  nameWrap.appendChild(nameInput)
+  bar.appendChild(nameWrap)
+
   bar.appendChild(renderExportControls())
   return bar
 }
