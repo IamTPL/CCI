@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Spike - Worker tu Blob URL va WebAssembly</title>
+<style>
+  body { font-family: Segoe UI, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 16px; }
+  .row { padding: 10px 12px; border-bottom: 1px solid #e5e5e5; display: flex; gap: 12px; }
+  .name { flex: 1; }
+  .ok { color: #0a7f3f; font-weight: 600; }
+  .fail { color: #c02626; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Dò khả năng Worker từ Blob URL và WebAssembly</h1>
+<p>Mở file này bằng Chrome trên máy kế toán viên (double-click, không qua server).</p>
+<p>Câu hỏi cần trả lời: pdf.js cần một Web Worker để render trang PDF, nhưng file này là một
+file HTML độc lập mở từ <code>file://</code> — không có file worker riêng để chỉ tới. Cách duy
+nhất là dựng worker từ một Blob URL. Không có tài liệu nào xác nhận tổ hợp
+"Blob URL worker trong trang mở từ <code>file://</code>" chạy được trên Chrome. Mục 3 (Worker
+kiểu module) là mục quyết định. Mục 4 (WebAssembly) kiểm câu hỏi thứ hai: pdf.js giải mã ảnh
+JBIG2/JPX (kiểu ảnh scan/fax) qua một module WASM — thiếu module này thì pdf.js báo lỗi thẳng
+chứ không chạy được ở mức thấp hơn.</p>
+<div id="results"></div>
+
+<script>
+const results = document.getElementById('results');
+
+function report(name, ok, detail) {
+  const div = document.createElement('div');
+  div.className = 'row';
+  div.innerHTML = '<span class="name">' + name + '</span>'
+    + '<span class="' + (ok ? 'ok' : 'fail') + '">' + (ok ? 'OK' : 'FAIL') + '</span>';
+  if (detail) div.innerHTML += '<span style="flex:2;color:#666">' + detail + '</span>';
+  results.appendChild(div);
+}
+
+report('location.protocol', true, String(location.protocol));
+report('location.origin', true, String(location.origin));
+
+// Worker co dien, dung tu Blob URL
+function probeClassicWorker() {
+  const src = "postMessage('pong-classic');";
+  let url;
+  try {
+    url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+  } catch (e) {
+    report('Worker cổ điển từ Blob URL', false, String(e.name));
+    return;
+  }
+
+  let done = false;
+  let worker;
+  const timer = setTimeout(function () {
+    if (done) return;
+    done = true;
+    report('Worker cổ điển từ Blob URL', false, 'timeout - không phản hồi trong 3s');
+    if (worker) worker.terminate();
+    URL.revokeObjectURL(url);
+  }, 3000);
+
+  try {
+    worker = new Worker(url);
+  } catch (e) {
+    clearTimeout(timer);
+    done = true;
+    report('Worker cổ điển từ Blob URL', false, String(e.name));
+    URL.revokeObjectURL(url);
+    return;
+  }
+
+  worker.onmessage = function (e) {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    report('Worker cổ điển từ Blob URL', e.data === 'pong-classic', 'nhận: ' + e.data);
+    worker.terminate();
+    URL.revokeObjectURL(url);
+  };
+  worker.onerror = function (e) {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    report('Worker cổ điển từ Blob URL', false, (e && e.message) ? e.message : 'onerror');
+    worker.terminate();
+    URL.revokeObjectURL(url);
+  };
+}
+
+// Worker kieu module, dung tu Blob URL - day la muc quyet dinh thumbnail pdf.js
+function probeModuleWorker() {
+  const src = "postMessage('pong-module');";
+  let url;
+  try {
+    url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+  } catch (e) {
+    report('Worker kiểu module từ Blob URL', false, String(e.name));
+    return;
+  }
+
+  let done = false;
+  let worker;
+  const timer = setTimeout(function () {
+    if (done) return;
+    done = true;
+    report('Worker kiểu module từ Blob URL', false, 'timeout - không phản hồi trong 3s');
+    if (worker) worker.terminate();
+    URL.revokeObjectURL(url);
+  }, 3000);
+
+  try {
+    worker = new Worker(url, { type: 'module' });
+  } catch (e) {
+    clearTimeout(timer);
+    done = true;
+    report('Worker kiểu module từ Blob URL', false, String(e.name));
+    URL.revokeObjectURL(url);
+    return;
+  }
+
+  worker.onmessage = function (e) {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    report('Worker kiểu module từ Blob URL', e.data === 'pong-module', 'nhận: ' + e.data);
+    worker.terminate();
+    URL.revokeObjectURL(url);
+  };
+  worker.onerror = function (e) {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    report('Worker kiểu module từ Blob URL', false, (e && e.message) ? e.message : 'onerror');
+    worker.terminate();
+    URL.revokeObjectURL(url);
+  };
+}
+
+// WebAssembly.instantiate tren module 8-byte rong, nhung base64
+function probeWasm() {
+  if (!window.WebAssembly || typeof WebAssembly.instantiate !== 'function') {
+    report('WebAssembly.instantiate', false, 'WebAssembly không tồn tại');
+    return;
+  }
+
+  let done = false;
+  const timer = setTimeout(function () {
+    if (done) return;
+    done = true;
+    report('WebAssembly.instantiate', false, 'timeout - không phản hồi trong 3s');
+  }, 3000);
+
+  try {
+    const binary = atob('AGFzbQEAAAA=');
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    WebAssembly.instantiate(bytes).then(function () {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      report('WebAssembly.instantiate', true);
+    }, function (e) {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      report('WebAssembly.instantiate', false, String(e && e.name));
+    });
+  } catch (e) {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    report('WebAssembly.instantiate', false, String(e.name));
+  }
+}
+
+probeClassicWorker();
+probeModuleWorker();
+probeWasm();
+</script>
+</body>
+</html>
