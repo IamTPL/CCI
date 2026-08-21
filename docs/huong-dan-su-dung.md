@@ -7,21 +7,27 @@ Không cần cài đặt gì, không cần mạng, dùng được cả khi đang
 
 Nên lưu file vào một chỗ cố định trên máy, ví dụ Desktop, và ghim vào thanh tác vụ.
 
-## Bước 1 — Dán bảng Summary
+Trang có một thanh tab ở đầu: tab `Ảnh Check → PDF` (mở lên là thấy ngay, dùng để làm phần
+dưới đây) và tab `Trộn PDF` (một công cụ nhỏ khác, xem mục riêng ở cuối bài này). Tab
+`Ảnh Check → PDF` chia làm hai khung cuộn riêng, cuộn độc lập với nhau: khung **Summary**
+bên trái và khung **Ảnh check** bên phải.
+
+## Dán bảng Summary
 
 1. Mở file Excel chứa danh sách check
 2. Bôi đen vùng có ba cột `Item #`, `Number #`, `Amount` (kèm dòng tiêu đề cũng được)
 3. Bấm `Ctrl+C`
-4. Sang công cụ, bấm `Ctrl+V` vào ô lớn ở Bước 1
+4. Sang công cụ, bấm `Ctrl+V` vào ô Summary ở khung bên trái
 
-Công cụ sẽ báo ví dụ: *Đã nhận 7 dòng · 2 dòng Cash (bỏ qua) · 5 check cần ảnh*
+Công cụ hiện ngay số dòng vừa nhận cạnh chữ "Summary" (ví dụ `7 dòng`), và ở khung bên phải
+hiện số ảnh còn cần thêm (ví dụ `0 ảnh · 5 cần ảnh`).
 
 Dòng `Total Checks` được tự bỏ. Dòng `Cash` không cần ảnh và không sinh trang trong PDF.
 
-Bạn có thể sửa lại nội dung ô này bất cứ lúc nào — kể cả sau khi đã thêm ảnh ở Bước 2 —
+Bạn có thể sửa lại nội dung ô này bất cứ lúc nào — kể cả sau khi đã thêm ảnh ở khung bên phải —
 mà không mất phần đã dán trước đó; công cụ luôn giữ nguyên chữ trong ô cho tới khi bạn tự sửa.
 
-## Bước 2 — Thêm ảnh check
+## Thêm ảnh check
 
 Có bốn cách, dùng lẫn lộn thoải mái. **Thứ tự luôn theo đúng trình tự bạn thao tác.**
 
@@ -51,7 +57,7 @@ một ảnh chụp màn hình Excel vào làm ảnh check.)
 
 ### Chọn kiểu sắp xếp cho folder
 
-Ô `Sắp xếp ảnh trong folder theo` ở thanh công cụ Bước 2 có hai lựa chọn:
+Ô `Sắp xếp folder theo` ở khung "Ảnh check" bên phải có hai lựa chọn:
 
 - **Tên file** (mặc định) — hiểu số đúng cách, nên `check (2)` đứng trước `check (10)`
 - **Ngày tải về (cũ → mới)** — theo thứ tự bạn tải ảnh từ web ngân hàng
@@ -76,8 +82,12 @@ Mỗi thẻ trong lưới hiện ảnh cùng `Item #`, `Check #` và số tiền
   khác cũng sẽ xịch số. Thả vào khung nét đứt hoặc vào khoảng trống giữa các thẻ sẽ không có
   tác dụng gì — phải thả trúng thẻ đích.
 - Thừa ảnh: bấm dấu `×` góc trên bên phải thẻ
-- Thiếu ảnh ở giữa: bấm `Chèn ô trống vào cuối` rồi kéo ô trống về đúng chỗ (thả lên
-  đúng thẻ ở vị trí đích, như trên)
+- Thiếu ảnh ở giữa danh sách (không phải ở cuối): công cụ hiện không còn nút tự tạo "ô trống"
+  nữa. Nếu chỉ thiếu ảnh ở cuối danh sách, không cần làm gì — trang đó tự in "No image". Nếu
+  thiếu ở giữa, cách giữ đúng thứ tự các ảnh còn lại là chụp tạm một vùng màn hình trống bất kỳ
+  (`Win+Shift+S` vào một chỗ nền trắng) rồi dán vào đúng vị trí đó như một ảnh giữ chỗ, kéo nó
+  về đúng chỗ thiếu — chỉ khác là trang đó sẽ in ra ảnh trắng, không in chữ "No image" như
+  trước đây.
 
 Nếu số ảnh nhiều hơn số check cần ảnh, công cụ báo *"Dư N ảnh không được dùng."* và làm mờ
 các thẻ dư ở cuối lưới (chữ *"Không dùng đến"*). Đây không phải lỗi — chỉ là công cụ nhắc bạn
@@ -86,9 +96,11 @@ có ảnh chưa dùng tới. Bấm `×` xoá các thẻ dư để cảnh báo t�
 Nếu số ảnh ít hơn số check cần ảnh, công cụ báo *"Có N check cần ảnh nhưng mới nhận M ảnh
 — thiếu (N-M)."* Bạn vẫn xuất PDF được, nhưng trang thiếu ảnh sẽ chỉ in chữ "No image".
 
-## Bước 3 — Xuất PDF
+## Xuất PDF
 
-Sửa tên file nếu muốn rồi bấm `Xuất PDF`. File được tải về thư mục Downloads.
+Ô "Tên file" và nút `Xuất PDF` nằm cố định ở đáy khung Summary bên trái — cuộn khung đó lên
+xuống thế nào, hai thứ này vẫn luôn nhìn thấy được. Sửa tên file nếu muốn rồi bấm `Xuất PDF`.
+File được tải về thư mục Downloads.
 
 Mỗi check một trang, đầu trang ghi `Item #`, số check và số tiền. Nút `Xuất PDF` chỉ bấm
 được khi đã có ít nhất một dòng khác Cash trong Summary.
@@ -100,32 +112,60 @@ Nếu trong lúc dựng PDF có một hoặc vài ảnh không mở được (fi
 là trường hợp khác với "No image": "No image" là trang của một ô trống chưa có ảnh; "Image
 unreadable" là trang có ảnh nhưng công cụ không đọc nổi file đó.
 
+## Trộn PDF
+
+Bấm tab `Trộn PDF` ở đầu trang để chuyển sang một công cụ riêng, dùng khi cần ghép nhiều
+file PDF thành một, hoặc bỏ vài trang khỏi bản ghép. Chuyển qua tab này rồi quay lại tab
+`Ảnh Check → PDF` không làm mất Summary hay ảnh đang làm ở tab kia, và ngược lại — hai tab
+độc lập với nhau.
+
+1. Bấm `Chọn file PDF` hoặc kéo-thả các file PDF vào khung nét đứt. File được thêm theo
+   đúng thứ tự đã chọn/kéo vào; khung bên trái liệt kê từng file kèm số trang và số thứ tự
+   trang của nó trong bản ghép (ví dụ `12 trang · 1–12`), cùng tổng số trang ở dưới cùng.
+2. Muốn bỏ vài trang thì gõ số trang hoặc khoảng trang vào ô "Xoá trang" — đánh số theo
+   toàn bộ bản ghép (không phải đánh số lại theo từng file), ví dụ `2, 5-7` để bỏ trang 2 và
+   các trang 5 đến 7. Dòng ngay dưới ô cho biết sẽ giữ lại bao nhiêu trang; nếu gõ sai (chữ
+   không phải số, khoảng ngược, số trang không có thật) công cụ báo lỗi ngay tại đó.
+3. Sửa tên file kết quả nếu muốn, rồi bấm `Trộn và tải về`. File PDF ghép được tải về
+   Downloads.
+
+Nếu một file bị lỗi (hỏng, có mật khẩu, hoặc không phải PDF thật dù đổi đuôi thành `.pdf`),
+công cụ báo lỗi ngay trên dòng đó và vẫn nạp bình thường các file còn lại.
+
 ## Lưu phiên làm việc
 
-Thanh màu ở đầu trang cho biết công cụ có tự lưu được hay không.
+Ở góc phải thanh trên cùng có một badge nhỏ cho biết công cụ có tự lưu được hay không:
 
-- Nếu ghi `Phiên làm việc được lưu tự động trên máy này.`: cứ đóng tab, mở lại là còn nguyên,
-  không cần làm gì thêm.
-- Nếu ghi `Trình duyệt không lưu được phiên tự động. Hãy bấm "Lưu phiên" trước khi đóng tab.`:
-  bấm `Lưu phiên ra file` trước khi đóng tab, lần sau bấm `Mở phiên từ file` để làm tiếp.
+- Chấm tròn xanh + chữ `Đã lưu tự động`: cứ đóng tab, mở lại là còn nguyên, không cần làm
+  gì thêm.
+- Chấm tròn vàng + chữ `Chưa lưu tự động`: máy này (hoặc trình duyệt đang dùng) không lưu
+  được phiên làm việc tự động. Công cụ hiện **không còn** nút lưu phiên ra file để dự phòng
+  cho trường hợp này — tốt nhất là làm xong việc gì thì xuất PDF ngay, đừng để dồn cả buổi
+  rồi mới xuất, và đừng đóng tab hay tải lại trang giữa lúc đang làm.
 
-Thông điệp này có thể **tự đổi giữa lúc bạn đang làm việc** — ví dụ khi ổ đĩa máy gần đầy.
-Nếu đang giữa buổi mà thấy thanh đổi từ "được lưu tự động" sang "không lưu được phiên tự động",
-hãy tin vào thông báo mới: từ lúc đó, bấm `Lưu phiên ra file` trước khi đóng tab, đừng chỉ
-trông chờ vào tự lưu như lúc đầu buổi nữa.
+Badge này có thể **tự đổi giữa lúc bạn đang làm việc** — ví dụ khi ổ đĩa máy gần đầy. Nếu
+đang giữa buổi mà thấy badge đổi từ `Đã lưu tự động` sang `Chưa lưu tự động`, hãy tin vào
+thông báo mới: xuất PDF ngay với những gì đã có, vì từ lúc đó công cụ không còn lưu lại gì
+nếu tab bị đóng hay tải lại.
 
-Làm xong một hồ sơ thì bấm `Bắt đầu phiên mới` để xoá sạch trước khi làm hồ sơ tiếp theo.
+Làm xong một hồ sơ thì bấm `Refresh` (góc phải thanh trên cùng) để xoá sạch trước khi làm
+hồ sơ tiếp theo — công cụ sẽ hỏi lại một lần "Xoá toàn bộ Summary và ảnh hiện tại?" trước khi
+xoá.
 
 ## Giới hạn đã biết
 
 - **Công cụ không tự biết ảnh nào là của check nào.** Nó chỉ xếp ảnh theo đúng thứ tự bạn
   thêm vào, rồi gán ảnh thứ 1 cho check cần ảnh đầu tiên, ảnh thứ 2 cho check thứ hai, và
-  tiếp tục như vậy. Vì vậy lưới xem trước ở Bước 2 là nơi duy nhất giúp bạn phát hiện nhầm —
+  tiếp tục như vậy. Vì vậy lưới ảnh ở khung bên phải là nơi duy nhất giúp bạn phát hiện nhầm —
   luôn nhìn số check in trên thẻ và so với số check thấy trong ảnh trước khi xuất PDF.
 - **Kéo thẻ thả vào khung nét đứt sẽ không di chuyển thẻ.** Muốn chuyển một thẻ tới vị trí
   khác, phải thả nó lên đúng thẻ đang chiếm vị trí đó — các thẻ ở giữa sẽ dịch lại một bậc,
   không phải chỉ hai thẻ tráo đổi cho nhau. Thả vào chỗ trống hay vào khung kéo-thả không có
   tác dụng gì.
+- **Không còn nút tự tạo "ô trống" ở giữa lưới ảnh.** Xem cách giữ chỗ tạm bằng một ảnh
+  trắng ở mục "Thêm ảnh check" phía trên.
+- **Không còn nút lưu phiên ra file / mở phiên từ file.** Chỉ còn autosave — xem mục "Lưu
+  phiên làm việc" phía trên.
 - **Một số folder có file mà Chrome không đọc được** (ví dụ do quyền của Windows). Nếu bạn
   **kéo-thả** folder đó vào (Cách 4), công cụ đếm và báo rõ số file bị bỏ qua bằng một hộp
   thoại cảnh báo, ngay trước khi hiện danh sách xác nhận. Nếu bạn dùng nút **Chọn folder**
@@ -144,4 +184,6 @@ Làm xong một hồ sơ thì bấm `Bắt đầu phiên mới` để xoá sạc
 | Kéo thẻ thả vào khung nét đứt mà thẻ không di chuyển | Thả đúng lên thẻ ở vị trí đích, không thả vào khung nét đứt hay khoảng trống |
 | Kéo-thả folder báo "Có N file... không đọc được" | Kiểm tra lại folder gốc (quyền Windows, file đang mở ở chương trình khác), thêm ảnh còn thiếu bằng `Chọn file ảnh`, rồi nhìn lại số ảnh trong lưới cho đủ |
 | Sau khi xuất PDF, thấy thông báo "N ảnh không đọc được" | PDF vẫn tải về bình thường — mở file, tìm đúng các trang ghi "Image unreadable" theo `Item #` trong thông báo, thay ảnh cho những check đó rồi xuất lại |
+| Không thấy nút "Lưu phiên ra file" / "Mở phiên từ file" nữa | Đã bỏ — công cụ giờ chỉ tự lưu (xem mục "Lưu phiên làm việc"). Nếu badge báo "Chưa lưu tự động", xuất PDF ngay, đừng chờ đến cuối buổi |
+| Không thấy nút "Chèn ô trống vào cuối" nữa | Đã bỏ — xem cách giữ chỗ tạm bằng ảnh trắng ở mục "Thêm ảnh check" |
 | Chrome báo trang bị quản trị viên chặn | Báo IT — cần bản đóng gói `.exe` thay thế |
