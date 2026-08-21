@@ -1,4 +1,4 @@
-import { mountApp, createEmptyState } from './ui'
+import { mountShell } from './shell'
 
 const root = document.getElementById('app')
-if (root) void mountApp(root, createEmptyState())
+if (root) void mountShell(root)

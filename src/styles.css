@@ -123,8 +123,31 @@ body {
   border-bottom: var(--border-width) solid var(--color-border);
   min-height: 52px;
 }
-.topnav__title { font-size: var(--font-size-base); font-weight: 600; margin-right: auto; }
+.topnav__title { font-size: var(--font-size-base); font-weight: 600; }
 .topnav__group { display: flex; align-items: center; gap: var(--spacing-1); }
+.topnav__tabs { display: flex; align-items: center; gap: var(--spacing-1); }
+.topnav__slot { display: flex; align-items: center; gap: var(--spacing-2); margin-left: auto; }
+
+/* Astryx nav item: selected state is a neutral fill, not an underline. */
+.tab {
+  font: inherit;
+  font-size: var(--font-size-base);
+  font-weight: 400;
+  height: var(--size-element-md);
+  padding: 0 var(--spacing-3);
+  border: 0;
+  border-radius: var(--radius-element);
+  background: transparent;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) { .tab:hover { background: var(--color-overlay-hover); } }
+.tab:active { background: var(--color-overlay-pressed); }
+.tab--on { background: var(--color-neutral); font-weight: 500; }
+.tab--on:hover { background: var(--color-neutral); }
+
+.view { flex: 1; display: flex; min-height: 0; }
 
 .workspace { flex: 1; display: flex; min-height: 0; }
 
