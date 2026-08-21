@@ -1,369 +1,459 @@
-/* ============================================================
-   Design tokens
-   ============================================================ */
+/* ============================================================================
+   Tokens — Astryx (facebook/astryx, tokens.stylex.ts), accent remapped to black.
+   Structure, radii, spacing, type scale, overlay + focus mechanics are Astryx's.
+   Only the accent hue is changed: #0064E0 -> #0A1317. Blue and yellow are kept
+   as the secondary hues, used for "matched" and "needs attention".
+   ========================================================================== */
 :root {
-  --canvas: #f6f7f9;
-  --surface: #ffffff;
-  --surface-sunken: #f2f4f7;
-  --border-strong: #d0d5dd;
-  --text: #111827;
-  --text-muted: #667085;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-soft: #eff6ff;
-  --ok-fg: #027a48;
-  --ok-bg: #ecfdf3;
-  --warn-fg: #b54708;
-  --warn-bg: #fffaeb;
-  --danger: #d92d20;
+  /* accent — remapped from Astryx blue to black */
+  --color-accent: #0A1317;
+  --color-accent-hover: #24313a;
+  --color-on-accent: #FFFFFF;
+  --color-accent-muted: rgba(10, 19, 23, .18);
 
-  --r-lg: 12px;
-  --r-md: 10px;
-  --r-sm: 8px;
+  /* secondary hues, straight from Astryx */
+  --color-blue: #0064E0;
+  --color-blue-bg: #0171E333;
+  --color-blue-text: #042F97;
+  --color-warning: #E9AF08;
+  --color-warning-muted: #E2A40033;
+  --color-warning-text: #753F07;
+  --color-on-warning: #0A1317;
+  --color-error: #E3193B;
+  --color-error-muted: #E3193B33;
+  --color-on-error: #FFFFFF;
+  --color-success: #0D8626;
 
-  --sh-sm: 0 1px 2px rgba(16, 24, 40, .06);
-  --sh-card: 0 1px 3px rgba(16, 24, 40, .08), 0 1px 2px rgba(16, 24, 40, .04);
-  --sh-lift: 0 4px 12px rgba(16, 24, 40, .12);
-  --sh-dialog: 0 20px 40px -8px rgba(16, 24, 40, .24);
-  --ring: 0 0 0 3px rgba(37, 99, 235, .24);
+  /* surfaces — page forced white per brief; Astryx body wash kept as --sunken */
+  --color-background-body: #FFFFFF;
+  --color-background-surface: #FFFFFF;
+  --color-background-card: #FFFFFF;
+  --color-background-muted: rgba(5, 54, 89, .05);
 
-  /* Segoe UI Variable ships with Windows 11 and reads noticeably more
-     modern than plain Segoe UI, at no download cost. */
-  --font: "Segoe UI Variable Text", "Segoe UI", -apple-system, system-ui,
-          Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+  /* neutral fill used by secondary buttons and badges */
+  --color-neutral: rgba(5, 54, 89, .1);
+
+  /* interaction tints — layered, never a colour swap */
+  --color-overlay: rgba(1, 18, 40, .4);
+  --color-overlay-hover: rgba(5, 54, 89, .05);
+  --color-overlay-pressed: rgba(5, 54, 89, .1);
+
+  /* text + icon */
+  --color-text-primary: #0A1317;
+  --color-text-secondary: #4E606F;
+  --color-text-disabled: #A4B0BC;
+
+  /* borders — translucent washes, not solid greys */
+  --color-border: rgba(5, 54, 89, .1);
+  --color-border-emphasized: #CCD3DB;
+
+  /* radius */
+  --radius-inner: 4px;
+  --radius-element: 8px;
+  --radius-container: 12px;
+  --radius-full: 9999px;
+
+  /* elevation */
+  --shadow-low: 0 1px 1px rgba(0,0,0,.1), 0 2px 8px rgba(0,0,0,.1);
+  --shadow-med: 0 1px 2px rgba(0,0,0,.1), 0 2px 12px rgba(0,0,0,.1);
+  --shadow-high: 0 2px 2px rgba(0,0,0,.1), 0 8px 24px rgba(0,0,0,.1);
+
+  /* spacing — 4px grid */
+  --spacing-1: 4px;  --spacing-1-5: 6px; --spacing-2: 8px;  --spacing-3: 12px;
+  --spacing-4: 16px; --spacing-5: 20px;  --spacing-6: 24px; --spacing-8: 32px;
+
+  /* control heights */
+  --size-element-sm: 28px;
+  --size-element-md: 32px;
+  --size-element-lg: 36px;
+
+  /* type */
+  --font-family-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-size-xs: 10px; --font-size-sm: 12px; --font-size-base: 14px;
+  --font-size-lg: 17px; --font-size-xl: 20px; --font-size-2xl: 24px;
+
+  --border-width: 1px;
+  --duration-fast: 175ms;
+  --ease-standard: cubic-bezier(.4, 0, .2, 1);
 }
 
 * { box-sizing: border-box; }
 
+html, body { height: 100%; }
 body {
-  font-family: var(--font);
-  font-size: 14px;
-  line-height: 1.5;
   margin: 0;
-  color: var(--text);
-  background: var(--canvas);
+  overflow: hidden;
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-base);
+  line-height: 1.4286;
+  color: var(--color-text-primary);
+  background: var(--color-background-body);
   -webkit-font-smoothing: antialiased;
 }
 
-#app { max-width: 1120px; margin: 0 auto; padding: 28px 20px 32px; }
-
-h1 {
-  font-size: 21px;
-  font-weight: 600;
-  letter-spacing: -.01em;
-  margin: 0 0 18px;
+/* Astryx focus: outline longhands, :focus-visible only, 2px / 3px offset */
+:is(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline-width: 2px;
+  outline-style: solid;
+  outline-color: var(--color-accent);
+  outline-offset: 3px;
 }
 
-/* ============================================================
-   Blocks
-   ============================================================ */
-section {
-  background: var(--surface);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-card);
-  padding: 20px;
-  margin-bottom: 14px;
+.heading-4 { font-size: var(--font-size-base); font-weight: 600; line-height: 1.4286; margin: 0; }
+.supporting { font-size: var(--font-size-sm); line-height: 1.6667; color: var(--color-text-secondary); }
+
+/* ============================================================================
+   Shell — AppShell / TopNav / SideNav
+   ========================================================================== */
+#app { height: 100vh; display: flex; flex-direction: column; }
+
+.topnav {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  padding: var(--spacing-2) var(--spacing-4);
+  border-bottom: var(--border-width) solid var(--color-border);
+  min-height: 52px;
+}
+.topnav__title { font-size: var(--font-size-base); font-weight: 600; margin-right: auto; }
+.topnav__group { display: flex; align-items: center; gap: var(--spacing-1); }
+
+.workspace { flex: 1; display: flex; min-height: 0; }
+
+.sidenav {
+  flex: none;
+  width: 300px;
+  border-right: var(--border-width) solid var(--color-border);
+  overflow-y: auto;
+  padding: var(--spacing-4);
 }
 
-/* Step 3 floats above the grid: with 33 cards the export button would
-   otherwise sit far below the fold. */
-.section--sticky {
-  position: sticky;
-  bottom: 12px;
-  z-index: 5;
-  box-shadow: 0 -1px 3px rgba(16, 24, 40, .04),
-              0 8px 24px -6px rgba(16, 24, 40, .18);
-}
-
-section h2 {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text);
-  margin: 0 0 14px;
-}
+.content { flex: 1; overflow-y: auto; padding: var(--spacing-4) var(--spacing-6) var(--spacing-8); }
 
 .section-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0 0 14px;
+  gap: var(--spacing-2);
+  margin-bottom: var(--spacing-3);
 }
-.section-head h2 { margin: 0; }
+.section-head .heading-4 { margin-right: auto; }
 
-.step {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* ============================================================
-   Icons
-   ============================================================ */
-.icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  display: block;
-}
-
-/* ============================================================
-   Controls
-   ============================================================ */
-button {
+/* ============================================================================
+   Button — Astryx: no border, 8px radius, layered overlay tints, scale(.98)
+   ========================================================================== */
+.btn {
   font: inherit;
+  font-size: var(--font-size-base);
+  font-weight: 500;
+  line-height: 1.4286;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 14px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--sh-sm);
+  justify-content: center;
+  gap: var(--spacing-2);
+  height: var(--size-element-md);
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 0;
+  border-radius: var(--radius-element);
   cursor: pointer;
-  transition: background .12s, box-shadow .12s, border-color .12s, color .12s;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+  background-color: var(--color-neutral);
+  transition: background-image var(--duration-fast) var(--ease-standard),
+              background-color var(--duration-fast) var(--ease-standard),
+              color var(--duration-fast) var(--ease-standard),
+              opacity var(--duration-fast) var(--ease-standard),
+              transform var(--duration-fast) var(--ease-standard);
 }
-button:hover:not(:disabled) { background: #f9fafb; }
-button:active:not(:disabled) { box-shadow: none; }
-button:disabled { opacity: .5; box-shadow: none; cursor: not-allowed; }
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    background-image: linear-gradient(var(--color-overlay-hover), var(--color-overlay-hover));
+  }
+}
+.btn:active:not(:disabled) {
+  background-image: linear-gradient(var(--color-overlay-pressed), var(--color-overlay-pressed));
+  transform: scale(.98);
+}
+.btn:disabled { opacity: .5; cursor: not-allowed; }
 
-button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-button.primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-}
+.btn--primary { background-color: var(--color-accent); color: var(--color-on-accent); }
+.btn--ghost { background-color: transparent; }
+.btn--lg { height: var(--size-element-lg); padding-inline: var(--spacing-4); }
+.btn--sm { height: var(--size-element-sm); padding-inline: var(--spacing-2); font-size: var(--font-size-sm); }
+.btn--icon { aspect-ratio: 1 / 1; padding-inline: 0; }
 
-input[type="text"], select, textarea {
-  font: inherit;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-md);
-  padding: 8px 10px;
-  transition: border-color .12s, box-shadow .12s;
-}
-select { cursor: pointer; }
+.icon { width: 16px; height: 16px; flex: none; }
 
-textarea {
+/* ============================================================================
+   Input — Astryx: 1px emphasized border, inset rings for hover and focus
+   ========================================================================== */
+.input {
+  display: flex;
   width: 100%;
-  min-height: 112px;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  line-height: 1.55;
-  padding: 12px;
+  border: var(--border-width) solid var(--color-border-emphasized);
+  border-radius: var(--radius-element);
+  background: var(--color-background-surface);
+  padding: var(--spacing-1) var(--spacing-2);
+  transition: border-color var(--duration-fast) var(--ease-standard),
+              box-shadow var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) {
+  .input:hover:not(:focus-within) {
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-border-emphasized) 30%, transparent);
+  }
+}
+.input:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 2px var(--color-accent-muted);
+}
+.input textarea, .input input {
+  font: inherit;
+  font-size: var(--font-size-base);
+  line-height: 1.4286;
+  color: var(--color-text-primary);
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  padding: var(--spacing-1);
   resize: vertical;
 }
+.input textarea { min-height: 64px; }
+.input textarea::placeholder, .input input::placeholder { color: var(--color-text-secondary); }
 
-/* Keyboard focus was nearly invisible before. */
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: var(--ring);
+select.select {
+  font: inherit;
+  font-size: var(--font-size-base);
+  height: var(--size-element-md);
+  color: var(--color-text-primary);
+  background: var(--color-background-surface);
+  border: var(--border-width) solid var(--color-border-emphasized);
+  border-radius: var(--radius-element);
+  padding: 0 var(--spacing-2);
+  cursor: pointer;
 }
+select.select:focus-within { border-color: var(--color-accent); }
 
-.field {
+.field { display: flex; align-items: center; gap: var(--spacing-2); }
+.field > span { font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; }
+
+/* ============================================================================
+   Badge + Status Dot — Astryx: pill, 20px tall, 12px/500
+   ========================================================================== */
+.badge {
   display: inline-flex;
   align-items: center;
-  font-size: 13px;
-  color: var(--text-muted);
+  gap: var(--spacing-1);
+  height: var(--spacing-5);
+  padding-inline: var(--spacing-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-sm);
+  line-height: 1.6667;
+  font-weight: 500;
+  white-space: nowrap;
 }
-/* No flex gap here: the filename label ends with a bare ".pdf" text run, and a
-   gap would push it away from the input it belongs to. Space the control itself. */
-.field > select,
-.field > input { margin-left: 8px; }
+.badge--neutral { background: var(--color-neutral); color: var(--color-text-primary); }
+.badge--blue { background: var(--color-blue-bg); color: var(--color-blue-text); }
+.badge--warning { background: var(--color-warning-muted); color: var(--color-warning-text); }
 
-.toolbar {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-}
-.toolbar--end {
-  justify-content: flex-end;
-  margin: 18px 0 0;
-}
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--color-success); }
+.dot--warning { background: var(--color-warning); }
 
-/* ============================================================
-   Status and warnings
-   ============================================================ */
-.status-ok, .warn {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 13px;
-  border-radius: var(--r-md);
-  padding: 9px 12px;
-}
-.status-ok .icon, .warn .icon { margin-top: 2px; }
-.status-ok { background: var(--ok-bg); color: var(--ok-fg); }
-.warn { background: var(--warn-bg); color: var(--warn-fg); margin-bottom: 8px; }
-
+/* ============================================================================
+   Banner — Astryx: tinted header, not a solid fill
+   ========================================================================== */
 .banner {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 11px 14px;
-  border-radius: var(--r-lg);
-  margin-bottom: 16px;
-  font-size: 13px;
-  background: var(--warn-bg);
-  color: var(--warn-fg);
+  align-items: flex-start;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-container);
+  margin-bottom: var(--spacing-3);
+  font-size: var(--font-size-base);
+  font-weight: 500;
 }
-.banner > span { margin-right: auto; }
-.banner--ok { background: var(--ok-bg); color: var(--ok-fg); }
-.banner--warn { background: var(--warn-bg); color: var(--warn-fg); }
+.banner--warning { background: var(--color-warning-muted); color: var(--color-warning-text); }
+.banner--info { background: var(--color-blue-bg); color: var(--color-blue-text); }
+.banner .icon { margin-top: 2px; }
 
-/* ============================================================
-   Image grid
-   ============================================================ */
-.grid { display: flex; flex-wrap: wrap; gap: 12px; }
-
-.card {
-  width: 168px;
-  padding: 10px;
-  position: relative;
-  background: var(--surface);
-  border-radius: var(--r-md);
-  box-shadow: var(--sh-card);
-  cursor: grab;
-  transition: box-shadow .14s, transform .14s, opacity .14s;
-}
-.card:hover { box-shadow: var(--sh-lift); transform: translateY(-1px); }
-.card:active { cursor: grabbing; }
-.card.dragover { box-shadow: 0 0 0 2px var(--accent), var(--sh-lift); }
-.card.extra { opacity: .55; }
-.card.extra:hover { opacity: .85; }
-
-.card .seq {
-  display: inline-block;
-  min-width: 22px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--surface-sunken);
-  color: var(--text-muted);
-  font-size: 11px;
+/* ============================================================================
+   Table — Astryx: cell borders, no rule on the last row, secondary bold headers
+   ========================================================================== */
+.table { width: 100%; border-collapse: collapse; }
+.table th {
+  text-align: start;
+  font-size: var(--font-size-base);
   font-weight: 600;
-  text-align: center;
+  color: var(--color-text-secondary);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+.table td {
+  font-size: var(--font-size-base);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+.table tbody tr:last-child td { border-bottom: 0; }
+.table th:last-child, .table td:last-child { text-align: end; font-variant-numeric: tabular-nums; }
+.table td:first-child { color: var(--color-text-secondary); width: 32px; }
+@media (hover: hover) {
+  .table tbody tr:hover td { background: var(--color-overlay-hover); }
+}
+.table tr.is-cash td { color: var(--color-text-disabled); }
+.table tr.is-total td {
+  border-top: var(--border-width) solid var(--color-border-emphasized);
+  font-weight: 600;
+  color: var(--color-text-primary);
 }
 
-.card img {
-  width: 100%;
-  height: 96px;
-  object-fit: contain;
-  background: var(--surface-sunken);
-  border-radius: var(--r-sm);
-  display: block;
-  margin: 8px 0;
-}
-
-.card .gapbox {
-  height: 96px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--r-sm);
-  background: repeating-linear-gradient(45deg,
-    #fafbfc, #fafbfc 8px, #f0f2f5 8px, #f0f2f5 16px);
-  color: var(--text-muted);
-  font-size: 12px;
-  margin: 8px 0;
-}
-
-.card .meta { font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
-.card .meta b { font-size: 13px; font-weight: 600; color: var(--text); }
-
-.card .del {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  border: none;
-  border-radius: 999px;
-  background: var(--surface);
-  box-shadow: var(--sh-sm);
-  color: var(--text-muted);
-}
-.card .del:hover:not(:disabled) { background: var(--danger); color: #fff; }
-.card .del .icon { width: 13px; height: 13px; }
-
-/* ============================================================
+/* ============================================================================
    Drop zone
-   ============================================================ */
+   ========================================================================== */
 .dropzone {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  border: 2px dashed var(--border-strong);
-  border-radius: var(--r-lg);
-  background: #fbfcfd;
-  padding: 22px 20px;
+  border: var(--border-width) dashed var(--color-border-emphasized);
+  border-radius: var(--radius-container);
+  padding: var(--spacing-5);
   text-align: center;
-  color: var(--text-muted);
-  font-size: 13px;
-  margin-bottom: 14px;
-  transition: border-color .12s, background .12s, color .12s;
-}
-.dropzone .icon {
-  width: 22px;
-  height: 22px;
-  color: var(--border-strong);
-  transition: color .12s;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--spacing-4);
+  transition: border-color var(--duration-fast) var(--ease-standard),
+              background-color var(--duration-fast) var(--ease-standard);
 }
 .dropzone.hot {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
+  border-style: solid;
+  border-color: var(--color-accent);
+  background: var(--color-overlay-hover);
+  color: var(--color-text-primary);
 }
-.dropzone.hot .icon { color: var(--accent); }
 
-/* ============================================================
-   Confirm dialog
-   ============================================================ */
+/* ============================================================================
+   Card grid — Astryx Card + ClickableCard
+   ========================================================================== */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--spacing-4);
+}
+
+.card {
+  position: relative;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-container);
+  background: var(--color-background-card);
+  padding: var(--spacing-2);
+  cursor: pointer;
+  overflow: clip;
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) {
+  .card:hover { border-color: var(--color-border-emphasized); }
+  .card:hover::after { background-color: var(--color-overlay-hover); }
+}
+.card:active::after { background-color: var(--color-overlay-pressed); }
+.card.dragover { border-color: var(--color-accent); box-shadow: inset 0 0 0 2px var(--color-accent-muted); }
+
+.card__frame {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-element);
+  background: var(--color-background-muted);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.card__frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+.card__del {
+  position: absolute;
+  top: var(--spacing-1-5); right: var(--spacing-1-5);
+  z-index: 2;
+  width: 26px; height: 26px;
+  display: flex; align-items: center; justify-content: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-overlay);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-standard),
+              background-color var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) { .card:hover .card__del { opacity: 1; } }
+.card__del:focus-visible { opacity: 1; }
+.card__del:hover { background: var(--color-error); }
+
+.card__meta { display: flex; align-items: center; gap: var(--spacing-2); margin-top: var(--spacing-2); }
+.card__seq {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  min-width: 18px;
+}
+.card__item { font-size: var(--font-size-base); font-weight: 600; }
+.card__amt {
+  margin-left: auto;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.card__sub { display: flex; align-items: center; gap: var(--spacing-2); margin-top: var(--spacing-1); padding-inline: 2px; }
+
+.card.is-extra .card__frame img { opacity: .4; }
+.card.is-gap .card__frame {
+  background: repeating-linear-gradient(45deg, #fff, #fff 8px, rgba(5,54,89,.05) 8px, rgba(5,54,89,.05) 16px);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+/* ============================================================================
+   Dialog — Astryx: 12px radius, shadow-high, blurred scrim
+   ========================================================================== */
 dialog {
-  border: none;
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-dialog);
-  padding: 22px;
-  max-width: 540px;
-  width: calc(100vw - 48px);
-  background: var(--surface);
-  color: var(--text);
+  border: 0;
+  padding: 0;
+  border-radius: var(--radius-container);
+  background: var(--color-background-surface);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-high);
+  max-width: 92vw;
+  width: 940px;
 }
-dialog::backdrop { background: rgba(16, 24, 40, .4); }
-dialog h3 { font-size: 16px; font-weight: 600; margin: 0 0 6px; }
-dialog p { font-size: 13px; color: var(--text-muted); margin: 0 0 14px; }
-dialog ol {
-  max-height: 280px;
-  overflow-y: auto;
-  font-size: 13px;
-  margin: 12px 0 0;
-  padding: 10px 12px 10px 32px;
-  background: var(--surface-sunken);
-  border-radius: var(--r-md);
+dialog::backdrop { background: var(--color-overlay); backdrop-filter: blur(2px); }
+
+.dlg__head {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  border-bottom: var(--border-width) solid var(--color-border);
 }
-dialog ol li { padding: 2px 0; }
+.dlg__title { font-size: var(--font-size-xl); font-weight: 600; line-height: 1.4; margin: 0; }
+.dlg__amt { margin-left: auto; font-size: var(--font-size-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dlg__body {
+  padding: var(--spacing-4);
+  background: var(--color-background-muted);
+  display: flex; align-items: center; justify-content: center;
+}
+.dlg__body img {
+  max-width: 100%; max-height: 60vh; display: block;
+  border-radius: var(--radius-element);
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+.dlg__foot {
+  display: flex; align-items: center; gap: var(--spacing-2);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-top: var(--border-width) solid var(--color-border);
+}
+.dlg__pos { margin-inline: auto; font-size: var(--font-size-sm); color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
