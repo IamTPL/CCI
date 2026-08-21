@@ -380,6 +380,18 @@ select.select:focus-within { border-color: var(--color-accent); }
   color: var(--color-text-primary);
 }
 
+/* The whole right-hand pane is the real drop target (see ui.ts renderContent);
+   the dashed strip is only the visual aim point, so both light up together. */
+.content.drag-hot {
+  background: var(--color-overlay-hover);
+}
+.content.drag-hot .dropzone {
+  border-style: solid;
+  border-color: var(--color-accent);
+  background: var(--color-overlay-hover);
+  color: var(--color-text-primary);
+}
+
 /* ============================================================================
    Card grid — Astryx Card + ClickableCard
    ========================================================================== */

@@ -20,6 +20,7 @@ export type IconName =
   | 'check-circle'
   | 'alert'
   | 'close'
+  | 'refresh'
 
 export const ICON_PATHS: Record<IconName, readonly string[]> = {
   folder: [
@@ -40,6 +41,7 @@ export const ICON_PATHS: Record<IconName, readonly string[]> = {
   'check-circle': ['M14 7.4V8a6 6 0 1 1-3.56-5.48', 'M13.75 3.5 8 9.25 6.25 7.5'],
   alert: ['M8 2.75 14.25 13.5H1.75z', 'M8 6.5v3', 'M8 11.5h.01'],
   close: ['M4.5 4.5 11.5 11.5', 'M11.5 4.5 4.5 11.5'],
+  refresh: ['M13 8a5 5 0 1 1-1.46-3.54', 'M13.5 2v3h-3'],
 }
 
 /**

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Spike - do keo-tha file</title>
+<style>
+  body { font-family: Segoe UI, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 16px; }
+  #drop { border: 2px dashed #999; padding: 32px; text-align: center; margin-top: 16px; font-size: 15px; }
+  #drop.hot { border-color: #0a1317; background: #f0f0f0; }
+  #log { white-space: pre-wrap; background: #f6f6f6; padding: 12px; margin-top: 16px; font-family: Consolas, monospace; font-size: 13px; }
+  h1 { font-size: 20px; }
+</style>
+</head>
+<body>
+<h1>Dò kéo-thả file</h1>
+<p>Mở file này bằng Chrome trên máy kế toán viên (double-click, không qua server).</p>
+<p>Kéo một folder hoặc vài file ảnh vào ô bên dưới, rồi thả ra. Chụp màn hình phần log để gửi lại.</p>
+<div id="drop">Kéo-thả vào đây</div>
+<div id="log">Chưa có sự kiện nào.</div>
+
+<script>
+const drop = document.getElementById('drop');
+const log = document.getElementById('log');
+let lines = [];
+
+function addLog(msg) {
+  lines.push(msg);
+  log.textContent = lines.join('\n');
+}
+
+addLog('location.protocol: ' + location.protocol);
+
+drop.addEventListener('dragover', function (e) {
+  e.preventDefault();
+  drop.classList.add('hot');
+});
+drop.addEventListener('dragleave', function () {
+  drop.classList.remove('hot');
+});
+
+drop.addEventListener('drop', function (e) {
+  e.preventDefault();
+  drop.classList.remove('hot');
+
+  lines = [];
+  addLog('location.protocol: ' + location.protocol);
+  addLog('--- DROP ---');
+
+  const dt = e.dataTransfer;
+  if (!dt) {
+    addLog('Khong co dataTransfer tren su kien drop.');
+    return;
+  }
+
+  const items = dt.items;
+  addLog('dataTransfer.items.length: ' + (items ? items.length : '(khong co items)'));
+
+  if (items) {
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      addLog('item[' + i + ']: kind=' + item.kind + ' type=' + (item.type || '(rong)'));
+
+      let entry = null;
+      let entryError = null;
+      try {
+        entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+      } catch (err) {
+        entryError = err;
+      }
+      if (entryError) {
+        addLog('  webkitGetAsEntry: loi - ' + String(entryError.name || entryError));
+      } else if (!entry) {
+        addLog('  webkitGetAsEntry: null / khong ho tro');
+      } else {
+        addLog('  webkitGetAsEntry: name=' + entry.name + ' isDirectory=' + entry.isDirectory + ' isFile=' + entry.isFile);
+      }
+    }
+  }
+
+  const files = dt.files;
+  addLog('dataTransfer.files.length: ' + (files ? files.length : '(khong co files)'));
+  if (files) {
+    for (let i = 0; i < files.length; i++) {
+      addLog('  files[' + i + ']: name=' + files[i].name + ' type=' + (files[i].type || '(rong)') + ' size=' + files[i].size);
+    }
+  }
+
+  addLog('--- HET ---');
+});
+</script>
+</body>
+</html>

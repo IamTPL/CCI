@@ -121,9 +121,15 @@ function renderSideNav(): HTMLElement {
 
   const foot = el('div', 'sidenav__foot')
 
+  const nameLabel = el('label', 'supporting', 'Tên file PDF')
+  nameLabel.htmlFor = 'pdf-filename-input'
+  foot.appendChild(nameLabel)
+
   const nameWrap = el('div', 'input')
   const nameInput = el('input')
   nameInput.type = 'text'
+  nameInput.id = 'pdf-filename-input'
+  nameInput.placeholder = 'Checks_20260821'
   nameInput.value = state.pdfFileName
   nameInput.oninput = () => {
     state = { ...state, pdfFileName: nameInput.value }
@@ -131,6 +137,10 @@ function renderSideNav(): HTMLElement {
   }
   nameWrap.appendChild(nameInput)
   foot.appendChild(nameWrap)
+
+  foot.appendChild(
+    el('p', 'supporting', `Sẽ lưu thành ${sanitiseFileName(state.pdfFileName)}.pdf`),
+  )
 
   foot.appendChild(renderExportControls())
   pane.appendChild(foot)
@@ -304,9 +314,25 @@ function confirmBatch(
   })
 }
 
-async function addFilesAsBatch(files: File[], source: 'folder' | 'files' | 'drop'): Promise<void> {
+async function addFilesAsBatch(
+  files: File[],
+  source: 'folder' | 'files' | 'drop',
+  dropDiagnostic?: readonly string[],
+): Promise<void> {
   const entries = await entriesFromFiles(files, source, state.folderSortMode)
   if (entries.length === 0) {
+    if (source === 'drop') {
+      // A silent "no images" here is exactly the bug report: something was
+      // dropped and nothing happened. Name what the drop actually carried so
+      // the user can paste it back and the cause is obvious immediately.
+      const items = dropDiagnostic ?? []
+      const detail = items.length > 0 ? items.join(', ') : '(không có item nào)'
+      window.alert(
+        `Không tìm thấy file ảnh nào trong nội dung kéo-thả. ` +
+          `DataTransfer có ${items.length} item: ${detail}`,
+      )
+      return
+    }
     window.alert('Không tìm thấy file ảnh nào.')
     return
   }
@@ -434,9 +460,9 @@ function renderContent(): HTMLElement {
     fileInput.value = ''
   }
 
-  const folderBtn = iconButton('folder', 'Chọn folder', 'btn')
+  const folderBtn = iconButton('folder', 'Import folder', 'btn')
   folderBtn.onclick = () => folderInput.click()
-  const fileBtn = iconButton('image', 'Chọn file ảnh', 'btn')
+  const fileBtn = iconButton('image', 'Import image', 'btn')
   fileBtn.onclick = () => fileInput.click()
 
   bar.append(folderBtn, fileBtn, folderInput, fileInput)
@@ -462,34 +488,16 @@ function renderContent(): HTMLElement {
 
   pane.appendChild(bar)
 
+  // The dashed strip is the visual affordance only; the actual drop target is
+  // the whole pane below (see the pane-level listeners at the end of this
+  // function) so a drop that lands off the thin strip is not swallowed
+  // silently by the document-level preventDefault() guard in initCheckView.
   const dropzone = el('div', 'dropzone')
   dropzone.appendChild(icon('upload'))
   dropzone.appendChild(
     el('span', undefined,
       'Kéo-thả folder hoặc ảnh vào đây · hoặc chụp bằng Win+Shift+S rồi bấm Ctrl+V'),
   )
-  dropzone.addEventListener('dragover', (e) => {
-    // A card being reordered also fires dragover here, since the dropzone sits
-    // directly above the grid; let the card's own dragover/drop handle that.
-    if (e.dataTransfer?.types.includes('text/x-card-index')) return
-    e.preventDefault()
-    dropzone.classList.add('hot')
-  })
-  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('hot'))
-  dropzone.addEventListener('drop', async (e) => {
-    if (e.dataTransfer?.types.includes('text/x-card-index')) return
-    e.preventDefault()
-    dropzone.classList.remove('hot')
-    if (!e.dataTransfer) return
-    const { files, skipped } = await filesFromDataTransfer(e.dataTransfer)
-    if (skipped > 0) {
-      window.alert(
-        `Có ${skipped} file trong thư mục không đọc được và đã bị bỏ qua. ` +
-          'Hãy kiểm tra lại số ảnh trước khi xuất PDF.',
-      )
-    }
-    await addFilesAsBatch(files, 'drop')
-  })
   pane.appendChild(dropzone)
 
   for (const w of warnings) pane.appendChild(banner('warning', w))
@@ -507,6 +515,35 @@ function renderContent(): HTMLElement {
     grid.appendChild(banner('warning', 'Chưa có ảnh nào.'))
   }
   pane.appendChild(grid)
+
+  // The drop target is the whole pane, not just the dashed strip — a drop
+  // anywhere in the right-hand side works, and the dashed strip stays purely
+  // as the visual affordance for where to aim.
+  pane.addEventListener('dragover', (e) => {
+    // A card being reordered also fires dragover here; let the card's own
+    // dragover/drop handle that instead of treating it as a file drop.
+    if (e.dataTransfer?.types.includes('text/x-card-index')) return
+    e.preventDefault()
+    pane.classList.add('drag-hot')
+  })
+  pane.addEventListener('dragleave', () => pane.classList.remove('drag-hot'))
+  pane.addEventListener('drop', async (e) => {
+    if (e.dataTransfer?.types.includes('text/x-card-index')) return
+    e.preventDefault()
+    pane.classList.remove('drag-hot')
+    if (!e.dataTransfer) return
+    const dropDiagnostic = Array.from(e.dataTransfer.items).map(
+      (item) => `${item.kind}/${item.type || '(không có type)'}`,
+    )
+    const { files, skipped } = await filesFromDataTransfer(e.dataTransfer)
+    if (skipped > 0) {
+      window.alert(
+        `Có ${skipped} file trong thư mục không đọc được và đã bị bỏ qua. ` +
+          'Hãy kiểm tra lại số ảnh trước khi xuất PDF.',
+      )
+    }
+    await addFilesAsBatch(files, 'drop', dropDiagnostic)
+  })
 
   return pane
 }
@@ -560,7 +597,7 @@ function renderExportControls(): HTMLButtonElement {
 function renderSessionControls(): HTMLElement {
   const bar = el('div', 'topnav__group')
 
-  const resetBtn = el('button', 'btn btn--ghost', 'Refresh')
+  const resetBtn = iconButton('refresh', 'Refresh', 'btn btn--primary')
   resetBtn.onclick = async () => {
     if (hasUnsavedWork() && !window.confirm('Xoá toàn bộ Summary và ảnh hiện tại?')) return
     await clearState()

@@ -160,7 +160,7 @@ function renderContent(mergeBtn: HTMLButtonElement): HTMLElement {
   const pane = el('main', 'content')
 
   const head = el('div', 'section-head')
-  head.appendChild(el('h2', 'heading-4', 'Trộn PDF'))
+  head.appendChild(el('h2', 'heading-4', 'Edit PDF'))
   pane.appendChild(head)
 
   for (const message of loadErrors) pane.appendChild(banner('warning', message))
@@ -180,8 +180,21 @@ function renderContent(mergeBtn: HTMLButtonElement): HTMLElement {
   chooseBtn.type = 'button'
   chooseBtn.onclick = () => fileInput.click()
 
+  // A browser reload already clears this page's module-level state, so
+  // Refresh here needs no persistence layer — it just does in-place what a
+  // reload would do, without losing the tab or forcing a real navigation.
+  const refreshBtn = iconButton('refresh', 'Refresh', 'btn btn--primary')
+  refreshBtn.type = 'button'
+  refreshBtn.onclick = () => {
+    if (files.length > 0 && !window.confirm('Xoá toàn bộ file PDF đã nạp?')) return
+    files = []
+    dropInput = ''
+    loadErrors = []
+    rerender()
+  }
+
   const bar = el('div', 'toolbar')
-  bar.append(chooseBtn, fileInput)
+  bar.append(chooseBtn, refreshBtn, fileInput)
   pane.appendChild(bar)
 
   const dropzone = el('div', 'dropzone')

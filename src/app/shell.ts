@@ -5,8 +5,8 @@ import { renderPdfView } from './pdf/pdf-view'
 type ViewId = 'check' | 'pdf'
 
 const VIEWS: ReadonlyArray<{ id: ViewId; label: string }> = [
-  { id: 'check', label: 'Ảnh Check → PDF' },
-  { id: 'pdf', label: 'Trộn PDF' },
+  { id: 'check', label: 'Custom Check' },
+  { id: 'pdf', label: 'Edit PDF' },
 ]
 
 let activeView: ViewId = 'check'
