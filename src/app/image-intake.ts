@@ -104,7 +104,9 @@ function readAllEntries(reader: FileSystemDirectoryReader): Promise<FileSystemEn
   })
 }
 
-type WalkResult = { files: File[]; skipped: number }
+/** `directoryFailed` covers a dropped folder Chrome refuses to read via the
+ *  Entries API — currently every folder drop on a `file://` origin. */
+type WalkResult = { files: File[]; skipped: number; directoryFailed: boolean }
 
 async function walkEntry(entry: FileSystemEntry, out: WalkResult): Promise<void> {
   if (entry.isFile) {
@@ -129,14 +131,30 @@ async function walkEntry(entry: FileSystemEntry, out: WalkResult): Promise<void>
   }
   if (entry.isDirectory) {
     const dirEntry = entry as FileSystemDirectoryEntry
-    const children = await readAllEntries(dirEntry.createReader())
+    let children: FileSystemEntry[]
+    try {
+      children = await readAllEntries(dirEntry.createReader())
+    } catch {
+      // Chrome refuses the Entries API on a file:// origin, so reading a
+      // dropped directory throws instead of listing its contents. Record it
+      // here rather than letting the rejection escape, so a directory that
+      // fails does not also cost the files dropped alongside it.
+      out.directoryFailed = true
+      return
+    }
     for (const child of children) await walkEntry(child, out)
   }
 }
 
 /** `skipped` counts files the OS would not let the browser open, so the caller
- *  can warn instead of letting the batch quietly come up short. */
+ *  can warn instead of letting the batch quietly come up short.
+ *  `directoryFailed` means a dropped folder could not be read at all — see
+ *  `walkEntry`. */
 export async function filesFromDataTransfer(data: DataTransfer): Promise<WalkResult> {
+  // Capture this before any await: the DataTransfer's file list goes stale
+  // once the drop handler yields.
+  const plainFiles = Array.from(data.files)
+
   const entries: FileSystemEntry[] = []
   for (const item of Array.from(data.items)) {
     if (item.kind !== 'file') continue
@@ -144,9 +162,27 @@ export async function filesFromDataTransfer(data: DataTransfer): Promise<WalkRes
     if (entry) entries.push(entry)
   }
 
-  if (entries.length === 0) return { files: Array.from(data.files), skipped: 0 }
+  if (entries.length === 0) {
+    return { files: plainFiles, skipped: 0, directoryFailed: false }
+  }
 
-  const out: WalkResult = { files: [], skipped: 0 }
-  for (const entry of entries) await walkEntry(entry, out)
+  const out: WalkResult = { files: [], skipped: 0, directoryFailed: false }
+  for (const entry of entries) {
+    try {
+      await walkEntry(entry, out)
+    } catch {
+      // Belt and suspenders: walkEntry already catches a failed directory
+      // read internally, but nothing here should be allowed to reject and
+      // turn a drop into an unhandled rejection.
+      if (entry.isDirectory) out.directoryFailed = true
+      else out.skipped++
+    }
+  }
+
+  // On file:// every entry read fails, but the plain file list is still
+  // populated for dropped files. Prefer it over reporting nothing at all.
+  if (out.files.length === 0 && plainFiles.length > 0) {
+    return { files: plainFiles, skipped: 0, directoryFailed: out.directoryFailed }
+  }
   return out
 }

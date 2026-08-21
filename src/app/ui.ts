@@ -582,7 +582,7 @@ function renderContent(): HTMLElement {
   dropzone.appendChild(icon('upload'))
   dropzone.appendChild(
     el('span', undefined,
-      'Kéo-thả folder hoặc ảnh vào đây · hoặc chụp bằng Win+Shift+S rồi bấm Ctrl+V'),
+      'Kéo-thả ảnh vào đây (folder thì bấm Import folder) · hoặc chụp bằng Win+Shift+S rồi bấm Ctrl+V'),
   )
   pane.appendChild(dropzone)
 
@@ -621,14 +621,35 @@ function renderContent(): HTMLElement {
     const dropDiagnostic = Array.from(e.dataTransfer.items).map(
       (item) => `${item.kind}/${item.type || '(không có type)'}`,
     )
-    const { files, skipped } = await filesFromDataTransfer(e.dataTransfer)
-    if (skipped > 0) {
+    // Chrome refuses the Entries API on a file:// origin, so a dropped
+    // directory throws instead of listing its contents. filesFromDataTransfer
+    // already catches that internally, but nothing here should be allowed to
+    // escape as an unhandled rejection, so the whole body is guarded too.
+    try {
+      const { files, skipped, directoryFailed } = await filesFromDataTransfer(e.dataTransfer)
+      if (directoryFailed) {
+        window.alert(
+          'Không đọc được folder vừa kéo-thả: Chrome không cho phép trang đọc trực tiếp một ' +
+            'folder khi công cụ đang mở thẳng từ file trên máy (không qua mạng) — đây là giới ' +
+            'hạn của trình duyệt, không phải lỗi của công cụ. Hãy dùng nút Import folder ở phía ' +
+            'trên để thêm cả folder.',
+        )
+        if (files.length === 0) return
+      }
+      if (skipped > 0) {
+        window.alert(
+          `Có ${skipped} file trong thư mục không đọc được và đã bị bỏ qua. ` +
+            'Hãy kiểm tra lại số ảnh trước khi xuất PDF.',
+        )
+      }
+      await addFilesAsBatch(files, 'drop', dropDiagnostic)
+    } catch (error) {
       window.alert(
-        `Có ${skipped} file trong thư mục không đọc được và đã bị bỏ qua. ` +
-          'Hãy kiểm tra lại số ảnh trước khi xuất PDF.',
+        'Không đọc được nội dung vừa kéo-thả: ' +
+          (error instanceof Error ? error.message : String(error)) +
+          '. Hãy dùng nút Import folder hoặc Import image ở phía trên thay cho kéo-thả.',
       )
     }
-    await addFilesAsBatch(files, 'drop', dropDiagnostic)
   })
 
   return pane

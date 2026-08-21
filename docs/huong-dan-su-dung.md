@@ -52,8 +52,10 @@ không thêm nó thành ảnh. Khi con trỏ đang ở trong ô Summary lúc đ�
 bình thường; khi con trỏ ở chỗ khác, công cụ chỉ đơn giản bỏ qua lần dán đó thay vì lỡ thêm
 một ảnh chụp màn hình Excel vào làm ảnh check.)
 
-**Cách 4 — Kéo-thả.** Kéo folder hoặc ảnh thả vào khung nét đứt có ghi
-"Kéo-thả folder hoặc ảnh vào đây".
+**Cách 4 — Kéo-thả.** Kéo ảnh thả vào khung nét đứt có ghi "Kéo-thả ảnh vào đây". Kéo-thả
+**không dùng được cho cả một folder** — trình duyệt không cho phép trang đọc trực tiếp một
+folder khi công cụ đang mở thẳng từ file trên máy (không qua mạng); nếu bạn thả một folder
+vào, công cụ sẽ báo rõ điều này và nhắc dùng `Chọn folder` (Cách 1) thay thế.
 
 ### Chọn kiểu sắp xếp cho folder
 
@@ -166,12 +168,15 @@ xoá.
   trắng ở mục "Thêm ảnh check" phía trên.
 - **Không còn nút lưu phiên ra file / mở phiên từ file.** Chỉ còn autosave — xem mục "Lưu
   phiên làm việc" phía trên.
-- **Một số folder có file mà Chrome không đọc được** (ví dụ do quyền của Windows). Nếu bạn
-  **kéo-thả** folder đó vào (Cách 4), công cụ đếm và báo rõ số file bị bỏ qua bằng một hộp
-  thoại cảnh báo, ngay trước khi hiện danh sách xác nhận. Nếu bạn dùng nút **Chọn folder**
-  hoặc **Chọn file ảnh** (Cách 1, Cách 2), việc lọc file diễn ra trước khi tới công cụ nên
-  không có báo riêng — vì vậy dù dùng cách nào, sau khi chọn xong luôn nhìn số ảnh hiện
-  trong hộp thoại xác nhận và trong lưới xem có đủ như bạn mong đợi không.
+- **Kéo-thả không dùng được cho cả một folder**, chỉ dùng được cho ảnh lẻ. Nếu bạn lỡ thả
+  một folder vào, công cụ báo rõ đây là giới hạn của trình duyệt (không đọc trực tiếp được
+  folder khi mở file từ ổ đĩa) và nhắc dùng nút **Chọn folder** (Cách 1) thay thế.
+- **Một số file kéo-thả có thể bị Chrome từ chối đọc** (hiếm, ví dụ do quyền của Windows).
+  Nếu vậy công cụ đếm và báo rõ số file bị bỏ qua bằng một hộp thoại cảnh báo, ngay trước
+  khi hiện danh sách xác nhận. Nếu bạn dùng nút **Chọn folder** hoặc **Chọn file ảnh**
+  (Cách 1, Cách 2), việc lọc file diễn ra trước khi tới công cụ nên không có báo riêng —
+  vì vậy dù dùng cách nào, sau khi chọn xong luôn nhìn số ảnh hiện trong hộp thoại xác nhận
+  và trong lưới xem có đủ như bạn mong đợi không.
 
 ## Xử lý sự cố
 
@@ -182,7 +187,8 @@ xoá.
 | Nút `Xuất PDF` bị mờ | Chưa dán Summary, hoặc mọi dòng đều là `Cash` |
 | Thấy cảnh báo "Dư N ảnh không được dùng" | Không phải lỗi — xoá các thẻ mờ ở cuối lưới (dấu `×`) nếu ảnh đó thật sự không cần |
 | Kéo thẻ thả vào khung nét đứt mà thẻ không di chuyển | Thả đúng lên thẻ ở vị trí đích, không thả vào khung nét đứt hay khoảng trống |
-| Kéo-thả folder báo "Có N file... không đọc được" | Kiểm tra lại folder gốc (quyền Windows, file đang mở ở chương trình khác), thêm ảnh còn thiếu bằng `Chọn file ảnh`, rồi nhìn lại số ảnh trong lưới cho đủ |
+| Kéo-thả báo "Không đọc được folder vừa kéo-thả" | Kéo-thả không dùng được cho cả folder — bấm nút `Chọn folder` thay vào đó |
+| Kéo-thả báo "Có N file... không đọc được" | Kiểm tra lại folder gốc (quyền Windows, file đang mở ở chương trình khác), thêm ảnh còn thiếu bằng `Chọn file ảnh`, rồi nhìn lại số ảnh trong lưới cho đủ |
 | Sau khi xuất PDF, thấy thông báo "N ảnh không đọc được" | PDF vẫn tải về bình thường — mở file, tìm đúng các trang ghi "Image unreadable" theo `Item #` trong thông báo, thay ảnh cho những check đó rồi xuất lại |
 | Không thấy nút "Lưu phiên ra file" / "Mở phiên từ file" nữa | Đã bỏ — công cụ giờ chỉ tự lưu (xem mục "Lưu phiên làm việc"). Nếu badge báo "Chưa lưu tự động", xuất PDF ngay, đừng chờ đến cuối buổi |
 | Không thấy nút "Chèn ô trống vào cuối" nữa | Đã bỏ — xem cách giữ chỗ tạm bằng ảnh trắng ở mục "Thêm ảnh check" |
