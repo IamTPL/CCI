@@ -14,7 +14,7 @@
 
 - **`tools/ui-demo.html` là bản demo đã được duyệt và là chuẩn.** CSS trong đó là CSS sẽ dùng thật; markup trong đó là markup cần dựng ra. Khi plan này và demo mâu thuẫn, **demo thắng** — trừ đúng hai chỗ ghi rõ ở Task 1 Step 2.
 - `docs/reference/astryx-design-system.md` là bản trích token gốc từ repo `facebook/astryx`. Tra ở đó khi cần giá trị không có trong demo.
-- **Cấm sửa nội dung thân bất kỳ handler nào đang có.** Được di chuyển nguyên khối sang chỗ khác trong file, không được sửa một ký tự bên trong. Ngoại lệ duy nhất: cách ghi nhãn nút khi đang dựng PDF (Task 2), phải nêu rõ trong báo cáo.
+- **Cấm sửa nội dung thân bất kỳ handler nào đang có.** Được di chuyển nguyên khối sang chỗ khác trong file, không được sửa một ký tự bên trong. **Refactor này không có ngoại lệ nào** — nếu bạn thấy buộc phải sửa, dừng lại và báo cáo.
 - **Cấm thêm, bớt, hay đổi thứ tự bất kỳ câu lệnh `state = ...` nào.**
 - Cấm sửa `flushPendingReparse`, `shouldTakeClipboardImage`, luồng phân loại paste.
 - Cấm sửa `src/core/`, `src/app/session.ts`, `src/app/pdf-builder.ts`, `src/app/image-intake.ts`.
@@ -160,26 +160,24 @@ Trả về nút Xuất PDF, không còn `<section>` bao ngoài, không còn ô n
 ```ts
 function renderExportControls(): HTMLButtonElement {
   const { pairs } = buildMapping(state.summary, state.images)
-  const exportBtn = iconButton('download', `Xuất PDF · ${pairs.length} trang`, 'btn btn--primary btn--lg')
+  const exportBtn = iconButton('download', 'Xuất PDF', 'btn btn--primary btn--lg')
   exportBtn.disabled = pairs.length === 0
   // ... handler moved verbatim, see below
   return exportBtn
 }
 ```
 
-**Thân `exportBtn.onclick` chuyển sang nguyên văn.** Đây là ngoại lệ duy nhất được phép sửa:
-handler hiện đọc/ghi nhãn qua `exportBtn.querySelector('span')`. Nút mới do `iconButton()` dựng
-nên vẫn có đúng một `<span>`, nên **ba dòng đó vẫn đúng và không cần sửa gì**. Nếu bạn thấy phải
-sửa, dừng lại và báo cáo trước khi sửa.
+**Thân `exportBtn.onclick` chuyển sang nguyên văn — không sửa một ký tự.**
 
-Lưu ý nhãn nút giờ có kèm số trang. Dòng khôi phục nhãn trong `finally` đang ghi cứng `'Xuất PDF'`.
-Sửa đúng dòng đó thành:
+Nhãn nút giữ đúng chuỗi `'Xuất PDF'` như cũ, **không kèm số trang**. Số trang hiển thị ở dòng
+trạng thái bên cột trái (Task 3 Step 3), nơi nó có chỗ để nói đủ ý.
 
-```ts
-      if (originalLabel) originalLabel.textContent = `Xuất PDF · ${pairs.length} trang`
-```
+Nhờ vậy handler không cần đổi gì: nó đọc/ghi nhãn qua `exportBtn.querySelector('span')`, và nút
+do `iconButton()` dựng vẫn có đúng một `<span>`. Dòng khôi phục nhãn trong `finally` vẫn ghi
+`'Xuất PDF'` và vẫn đúng.
 
-Đây là ngoại lệ đã lường trước — ghi rõ trong báo cáo.
+**Refactor này không có ngoại lệ nào cả.** Nếu bạn thấy buộc phải sửa một dòng bên trong handler,
+dừng lại và báo cáo trước khi sửa.
 
 - [ ] **Step 4: Sửa `iconButton` để nhận nhiều class**
 
@@ -386,11 +384,53 @@ function renderExportField(): HTMLElement {
   wrap.appendChild(nameWrap)
 
   wrap.appendChild(el('p', 'supporting', `Sẽ lưu thành ${sanitiseFileName(state.pdfFileName)}.pdf`))
+  wrap.appendChild(renderExportStatus())
   return wrap
 }
 ```
 
 `sortSelect.onchange` và `nameInput.oninput` chuyển sang **nguyên văn** từ hai hàm cũ.
+`nameInput.oninput` hiện **không còn trong file** — Task 2 đã bỏ nó cùng lúc với việc xoá
+`renderExportSection`. Lấy lại nguyên văn từ commit `a2ebf6c`, đủ cả ba dòng:
+
+```ts
+  nameInput.oninput = () => {
+    state = { ...state, pdfFileName: nameInput.value }
+    scheduleSave()
+  }
+```
+
+Đừng bỏ sót `scheduleSave()` — thiếu nó thì đổi tên file sẽ không được lưu vào phiên.
+
+- [ ] **Step 3b: Đưa lại dòng trạng thái xuất PDF**
+
+`renderExportSection()` cũ có một dòng nói cho user biết vì sao xuất được hay không. Task 2 xoá
+hàm đó và dòng này chưa có chỗ ở mới. Nút Xuất PDF nay chỉ ghi `Xuất PDF` và bị mờ khi không xuất
+được — không tự nó giải thích lý do. Dòng này là chỗ giải thích.
+
+Lấy nguyên văn hai chuỗi tiếng Việt từ commit `a2ebf6c`, dựng bằng helper `note()` sẵn có:
+
+```ts
+function renderExportStatus(): HTMLElement {
+  const { pairs } = buildMapping(state.summary, state.images)
+  const canExport = pairs.length > 0
+  const box = el('div', canExport ? 'banner banner--info' : 'banner banner--warning')
+  box.style.marginTop = '16px'
+  box.appendChild(icon(canExport ? 'check-circle' : 'alert'))
+  box.appendChild(
+    el(
+      'span',
+      undefined,
+      canExport
+        ? `File PDF sẽ có ${pairs.length} trang. Các dòng Cash không sinh trang.`
+        : 'Chưa xuất được — cần dán bảng Summary có ít nhất một dòng khác Cash.',
+    ),
+  )
+  return box
+}
+```
+
+Đối chiếu hai chuỗi với bản trong `a2ebf6c` từng ký tự trước khi commit.
 
 - [ ] **Step 4: Kiểm tra**
 
