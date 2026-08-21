@@ -250,10 +250,15 @@ function confirmBatch(
     let ordered = sortEntries(entries, mode)
 
     const dialog = el('dialog')
-    dialog.appendChild(
-      el('h3', undefined, `Xác nhận ${entries.length} ảnh từ "${folderLabel}"`),
+
+    const head = el('div', 'dlg__head')
+    head.appendChild(
+      el('h2', 'dlg__title', `Xác nhận ${entries.length} ảnh từ "${folderLabel}"`),
     )
-    dialog.appendChild(
+    dialog.appendChild(head)
+
+    const body = el('div', 'dlg__body dlg__body--list')
+    body.appendChild(
       el(
         'p',
         undefined,
@@ -263,7 +268,7 @@ function confirmBatch(
 
     const sortBar = el('div', 'toolbar')
     const sortLabel = el('label', 'field', 'Sắp xếp theo: ')
-    const sortSelect = el('select')
+    const sortSelect = el('select', 'select')
     for (const [value, text] of [
       ['name', 'Tên file'],
       ['date', 'Ngày tải về (cũ → mới)'],
@@ -275,7 +280,7 @@ function confirmBatch(
     sortSelect.value = mode
     sortLabel.appendChild(sortSelect)
     sortBar.appendChild(sortLabel)
-    dialog.appendChild(sortBar)
+    body.appendChild(sortBar)
 
     const list = el('ol')
     const fillList = (): void => {
@@ -283,7 +288,9 @@ function confirmBatch(
       for (const entry of ordered) list.appendChild(el('li', undefined, entry.fileName))
     }
     fillList()
-    dialog.appendChild(list)
+    body.appendChild(list)
+
+    dialog.appendChild(body)
 
     sortSelect.onchange = () => {
       mode = sortSelect.value as SortMode
@@ -291,11 +298,11 @@ function confirmBatch(
       fillList()
     }
 
-    const bar = el('div', 'toolbar toolbar--end')
-    const cancel = el('button', undefined, 'Huỷ')
-    const ok = el('button', 'primary', 'Thêm vào cuối danh sách')
-    bar.append(cancel, ok)
-    dialog.appendChild(bar)
+    const foot = el('div', 'dlg__foot')
+    const cancel = el('button', 'btn', 'Huỷ')
+    const ok = el('button', 'btn btn--primary', 'Thêm vào cuối danh sách')
+    foot.append(cancel, ok)
+    dialog.appendChild(foot)
 
     const close = (result: BatchChoice | null): void => {
       dialog.close()
@@ -347,6 +354,79 @@ async function addFilesAsBatch(
 }
 
 type CardInfo = { itemNo: string; numberNo: string; amountRaw: string }
+
+/**
+ * The grid thumbnail is far too small to read the check number printed inside a
+ * bank screenshot, and comparing that number against the mapped row is the only
+ * way a user catches a mis-ordered import. This is that comparison.
+ */
+function openImageViewer(startIndex: number): void {
+  let index = startIndex
+  const dialog = el('dialog')
+
+  const head = el('div', 'dlg__head')
+  const title = el('h2', 'dlg__title')
+  const chk = el('span', 'badge badge--blue')
+  const amt = el('span', 'dlg__amt')
+  head.append(title, chk, amt)
+
+  const body = el('div', 'dlg__body')
+  const img = el('img')
+  img.alt = ''
+  body.appendChild(img)
+
+  const foot = el('div', 'dlg__foot')
+  const prev = el('button', 'btn', '← Trước')
+  const pos = el('span', 'dlg__pos')
+  const next = el('button', 'btn', 'Sau →')
+  const close = el('button', 'btn btn--primary', 'Đóng')
+  foot.append(prev, pos, next, close)
+
+  dialog.append(head, body, foot)
+
+  const paint = (): void => {
+    const { pairs } = buildMapping(state.summary, state.images)
+    const entry = state.images[index]
+    const pair = pairs[index]
+
+    if (entry && entry.kind === 'image') {
+      // Reuse the cached thumbnail URL: releaseUnusedThumbs already owns its
+      // lifetime, so minting a second object URL here would leak.
+      img.src = thumbUrl(entry)
+      img.hidden = false
+    } else {
+      img.removeAttribute('src')
+      img.hidden = true
+    }
+
+    title.textContent = pair ? `Item #${pair.row.itemNo}` : 'Không dùng đến'
+    chk.textContent = pair ? `Check #${pair.row.numberNo}` : 'Ảnh dư'
+    amt.textContent = pair ? pair.row.amountRaw : ''
+    pos.textContent = `${index + 1} / ${state.images.length}`
+    prev.disabled = index === 0
+    next.disabled = index >= state.images.length - 1
+  }
+
+  const step = (delta: number): void => {
+    const target = index + delta
+    if (target < 0 || target >= state.images.length) return
+    index = target
+    paint()
+  }
+
+  prev.onclick = () => step(-1)
+  next.onclick = () => step(1)
+  close.onclick = () => dialog.close()
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft') step(-1)
+    if (event.key === 'ArrowRight') step(1)
+  })
+  dialog.addEventListener('close', () => dialog.remove())
+
+  paint()
+  document.body.appendChild(dialog)
+  dialog.showModal()
+}
 
 function renderCard(
   entry: CheckImage,
@@ -421,6 +501,12 @@ function renderCard(
     e.stopPropagation()
     setImages(moveEntry(state.images, Number(raw), index))
   })
+
+  card.addEventListener('click', () => openImageViewer(index))
+  card.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') openImageViewer(index)
+  })
+  card.tabIndex = 0
 
   return card
 }
