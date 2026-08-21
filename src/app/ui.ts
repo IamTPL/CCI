@@ -174,19 +174,18 @@ function setImages(next: CheckImage[]): void {
   render()
 }
 
-function summaryStatusText(): string {
-  const total = state.summary.length
-  const cash = state.summary.filter((r) => r.isCash).length
-  return `Đã nhận ${total} dòng · ${cash} dòng Cash (bỏ qua) · ${total - cash} check cần ảnh`
-}
-
 function renderSideNav(): HTMLElement {
-  const section = el('aside', 'sidenav')
-  section.appendChild(sectionHead('1', 'Dán bảng Summary từ Excel'))
+  const pane = el('aside', 'sidenav')
 
+  const head = el('div', 'section-head')
+  head.appendChild(el('h2', 'heading-4', 'Summary'))
+  const rowCount = el('span', 'badge badge--neutral', `${state.summary.length} dòng`)
+  head.appendChild(rowCount)
+  pane.appendChild(head)
+
+  const inputWrap = el('div', 'input')
   const textarea = el('textarea')
-  textarea.placeholder =
-    'Bôi đen vùng dữ liệu trong Excel, bấm Ctrl+C, rồi bấm Ctrl+V vào ô này.'
+  textarea.placeholder = 'Bôi đen bảng trong Excel, Ctrl+C, rồi Ctrl+V vào đây.'
   textarea.value = state.summaryText
   textarea.addEventListener('paste', (event) => {
     const text = event.clipboardData?.getData('text/plain') ?? ''
@@ -208,17 +207,108 @@ function renderSideNav(): HTMLElement {
       render()
     }, 300)
   })
-  section.appendChild(textarea)
+  inputWrap.appendChild(textarea)
+  pane.appendChild(inputWrap)
 
-  const hasSummary = state.summary.length > 0
-  const status = note(
-    hasSummary ? 'ok' : 'warn',
-    hasSummary ? summaryStatusText() : 'Chưa có dữ liệu Summary.',
+  pane.appendChild(el('p', 'supporting', 'Dán đè để thay bảng khác.'))
+
+  if (state.summary.length > 0) pane.appendChild(renderSummaryTable())
+
+  pane.appendChild(renderExportField())
+  return pane
+}
+
+/**
+ * `parseSummary` drops the `Total Checks` row on purpose, so there is no true
+ * total in `state.summary` to show. Unlike the approved demo (fake data with a
+ * `Tổng` row), this table ends after the last real row.
+ */
+function renderSummaryTable(): HTMLElement {
+  const table = el('table', 'table')
+
+  const thead = el('thead')
+  const hrow = el('tr')
+  for (const label of ['#', 'Number', 'Amount']) {
+    hrow.appendChild(el('th', undefined, label))
+  }
+  thead.appendChild(hrow)
+  table.appendChild(thead)
+
+  const tbody = el('tbody')
+  for (const row of state.summary) {
+    const tr = el('tr', row.isCash ? 'is-cash' : undefined)
+    tr.appendChild(el('td', undefined, row.itemNo))
+    tr.appendChild(el('td', undefined, row.numberNo))
+    tr.appendChild(el('td', undefined, row.amountRaw))
+    tbody.appendChild(tr)
+  }
+  table.appendChild(tbody)
+  return table
+}
+
+function renderExportStatus(): HTMLElement {
+  const { pairs } = buildMapping(state.summary, state.images)
+  const canExport = pairs.length > 0
+  const box = el('div', canExport ? 'banner banner--info' : 'banner banner--warning')
+  box.style.marginTop = '16px'
+  box.appendChild(icon(canExport ? 'check-circle' : 'alert'))
+  box.appendChild(
+    el(
+      'span',
+      undefined,
+      canExport
+        ? `File PDF sẽ có ${pairs.length} trang. Các dòng Cash không sinh trang.`
+        : 'Chưa xuất được — cần dán bảng Summary có ít nhất một dòng khác Cash.',
+    ),
   )
-  status.style.marginTop = '10px'
-  section.appendChild(status)
+  return box
+}
 
-  return section
+function renderExportField(): HTMLElement {
+  const wrap = el('div')
+
+  const head = el('div', 'section-head')
+  head.appendChild(el('h2', 'heading-4', 'Nhập ảnh'))
+  wrap.appendChild(head)
+
+  const sortLabel = el('label', 'field')
+  sortLabel.appendChild(el('span', undefined, 'Sắp xếp folder theo'))
+  const sortSelect = el('select', 'select')
+  for (const [value, text] of [
+    ['name', 'Tên file'],
+    ['date', 'Ngày tải về (cũ → mới)'],
+  ] as const) {
+    const opt = el('option', undefined, text)
+    opt.value = value
+    sortSelect.appendChild(opt)
+  }
+  sortSelect.value = state.folderSortMode
+  sortSelect.onchange = () => {
+    state = { ...state, folderSortMode: sortSelect.value as SortMode }
+    scheduleSave()
+  }
+  sortLabel.appendChild(sortSelect)
+  wrap.appendChild(sortLabel)
+
+  const nameHead = el('div', 'section-head')
+  nameHead.style.marginTop = '24px'
+  nameHead.appendChild(el('h2', 'heading-4', 'Tên file PDF'))
+  wrap.appendChild(nameHead)
+
+  const nameWrap = el('div', 'input')
+  const nameInput = el('input')
+  nameInput.type = 'text'
+  nameInput.value = state.pdfFileName
+  nameInput.oninput = () => {
+    state = { ...state, pdfFileName: nameInput.value }
+    scheduleSave()
+  }
+  nameWrap.appendChild(nameInput)
+  wrap.appendChild(nameWrap)
+
+  wrap.appendChild(el('p', 'supporting', `Sẽ lưu thành ${sanitiseFileName(state.pdfFileName)}.pdf`))
+  wrap.appendChild(renderExportStatus())
+  return wrap
 }
 
 /**
@@ -449,24 +539,7 @@ function renderContent(): HTMLElement {
   const gapBtn = iconButton('plus', 'Chèn ô trống vào cuối')
   gapBtn.onclick = () => setImages(insertGap(state.images, state.images.length, newId()))
 
-  const sortLabel = el('label', 'field', 'Sắp xếp ảnh trong folder theo: ')
-  const sortSelect = el('select')
-  for (const [value, text] of [
-    ['name', 'Tên file'],
-    ['date', 'Ngày tải về (cũ → mới)'],
-  ] as const) {
-    const opt = el('option', undefined, text)
-    opt.value = value
-    sortSelect.appendChild(opt)
-  }
-  sortSelect.value = state.folderSortMode
-  sortSelect.onchange = () => {
-    state = { ...state, folderSortMode: sortSelect.value as SortMode }
-    scheduleSave()
-  }
-  sortLabel.appendChild(sortSelect)
-
-  bar.append(folderBtn, fileBtn, gapBtn, sortLabel, folderInput, fileInput)
+  bar.append(folderBtn, fileBtn, gapBtn, folderInput, fileInput)
   section.appendChild(bar)
 
   const dropzone = el('div', 'dropzone')
