@@ -167,6 +167,12 @@ type SerialisedImage =
       dataUrl: string
     }
 
+// Unused by the UI right now, but kept on purpose: storage behaviour on a
+// file:// origin is not guaranteed by any spec, and probeStorage — the check
+// that would tell us whether it actually works here — has never been run
+// against it. If that probe comes back bad, this is how the manual "save to
+// file" button gets wired back in within a few lines, so do not delete it
+// as dead code.
 export async function exportSessionBlob(state: AppState): Promise<Blob> {
   const images: SerialisedImage[] = []
   for (const entry of state.images) {
@@ -196,6 +202,12 @@ export async function exportSessionBlob(state: AppState): Promise<Blob> {
   return new Blob([JSON.stringify(payload)], { type: 'application/json' })
 }
 
+// Unused by the UI right now, but kept on purpose: storage behaviour on a
+// file:// origin is not guaranteed by any spec, and probeStorage — the check
+// that would tell us whether it actually works here — has never been run
+// against it. If that probe comes back bad, this is how the manual "open
+// from file" button gets wired back in within a few lines, so do not delete
+// it as dead code.
 export async function importSessionFile(file: File): Promise<AppState> {
   const payload = JSON.parse(await file.text()) as {
     format?: number
