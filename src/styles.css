@@ -510,3 +510,24 @@ dialog::backdrop { background: var(--color-overlay); backdrop-filter: blur(2px);
   border-top: var(--border-width) solid var(--color-border);
 }
 .dlg__pos { margin-inline: auto; font-size: var(--font-size-sm); color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+
+/* ============================================================================
+   PDF merge page — one row per loaded file
+   ========================================================================== */
+.pdf-file {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding: var(--spacing-2) 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+.pdf-file:last-child { border-bottom: 0; }
+.pdf-file__body { min-width: 0; flex: 1; }
+.pdf-file__name {
+  display: block;
+  font-size: var(--font-size-base);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pdf-file__meta { font-size: var(--font-size-sm); color: var(--color-text-secondary); }
