@@ -157,12 +157,13 @@ function setImages(next: CheckImage[]): void {
 
 function renderSideNav(): HTMLElement {
   const pane = el('aside', 'sidenav')
+  const body = el('div', 'sidenav__body')
 
   const head = el('div', 'section-head')
   head.appendChild(el('h2', 'heading-4', 'Summary'))
   const rowCount = el('span', 'badge badge--neutral', `${state.summary.length} dòng`)
   head.appendChild(rowCount)
-  pane.appendChild(head)
+  body.appendChild(head)
 
   const inputWrap = el('div', 'input')
   const textarea = el('textarea')
@@ -189,11 +190,29 @@ function renderSideNav(): HTMLElement {
     }, 300)
   })
   inputWrap.appendChild(textarea)
-  pane.appendChild(inputWrap)
+  body.appendChild(inputWrap)
 
-  pane.appendChild(el('p', 'supporting', 'Dán đè để thay bảng khác.'))
+  body.appendChild(el('p', 'supporting', 'Dán đè để thay bảng khác.'))
 
-  if (state.summary.length > 0) pane.appendChild(renderSummaryTable())
+  if (state.summary.length > 0) body.appendChild(renderSummaryTable())
+
+  pane.appendChild(body)
+
+  const foot = el('div', 'sidenav__foot')
+
+  const nameWrap = el('div', 'input')
+  const nameInput = el('input')
+  nameInput.type = 'text'
+  nameInput.value = state.pdfFileName
+  nameInput.oninput = () => {
+    state = { ...state, pdfFileName: nameInput.value }
+    scheduleSave()
+  }
+  nameWrap.appendChild(nameInput)
+  foot.appendChild(nameWrap)
+
+  foot.appendChild(renderExportControls())
+  pane.appendChild(foot)
 
   return pane
 }
@@ -646,18 +665,6 @@ function renderTopNav(): HTMLElement {
 
   bar.appendChild(renderSessionControls())
 
-  const nameWrap = el('div', 'input input--compact')
-  const nameInput = el('input')
-  nameInput.type = 'text'
-  nameInput.value = state.pdfFileName
-  nameInput.oninput = () => {
-    state = { ...state, pdfFileName: nameInput.value }
-    scheduleSave()
-  }
-  nameWrap.appendChild(nameInput)
-  bar.appendChild(nameWrap)
-
-  bar.appendChild(renderExportControls())
   return bar
 }
 

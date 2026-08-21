@@ -134,8 +134,20 @@ body {
   border-right: var(--border-width) solid var(--color-border);
   overflow-y: auto;
   overflow-x: hidden;
-  padding: var(--spacing-4);
+  padding: 0;
 }
+.sidenav__body { padding: var(--spacing-4); }
+.sidenav__foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3) var(--spacing-4);
+  background: var(--color-background-surface);
+  border-top: var(--border-width) solid var(--color-border);
+}
+.sidenav__foot .btn { width: 100%; justify-content: center; }
 
 .content { flex: 1; overflow-y: auto; padding: var(--spacing-4) var(--spacing-6) var(--spacing-8); }
 
@@ -229,9 +241,6 @@ body {
 }
 .input textarea { min-height: 180px; }
 .input textarea::placeholder, .input input::placeholder { color: var(--color-text-secondary); }
-
-.input--compact { width: 200px; padding: 0 var(--spacing-2); }
-.input--compact input { padding: var(--spacing-1) 0; }
 
 select.select {
   font: inherit;
