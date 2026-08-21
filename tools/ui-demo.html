@@ -5,22 +5,83 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demo giao diện — Công cụ tổng hợp ảnh Check</title>
 <style>
+/* ============================================================================
+   Tokens — Astryx (facebook/astryx, tokens.stylex.ts), accent remapped to black.
+   Structure, radii, spacing, type scale, overlay + focus mechanics are Astryx's.
+   Only the accent hue is changed: #0064E0 -> #0A1317. Blue and yellow are kept
+   as the secondary hues, used for "matched" and "needs attention".
+   ========================================================================== */
 :root {
-  --ink: #0a0a0a;
-  --ink-2: #3d3d3d;
-  --muted: #6e6e6e;
-  --faint: #9a9a9a;
-  --rule: #e4e4e4;
-  --rule-2: #f0f0f0;
-  --paper: #ffffff;
-  --sunken: #fafafa;
+  /* accent — remapped from Astryx blue to black */
+  --color-accent: #0A1317;
+  --color-accent-hover: #24313a;
+  --color-on-accent: #FFFFFF;
+  --color-accent-muted: rgba(10, 19, 23, .18);
 
-  --ok: #0f7a3d;
-  --warn: #a35b00;
-  --danger: #b3261e;
+  /* secondary hues, straight from Astryx */
+  --color-blue: #0064E0;
+  --color-blue-bg: #0171E333;
+  --color-blue-text: #042F97;
+  --color-warning: #E9AF08;
+  --color-warning-muted: #E2A40033;
+  --color-warning-text: #753F07;
+  --color-on-warning: #0A1317;
+  --color-error: #E3193B;
+  --color-error-muted: #E3193B33;
+  --color-on-error: #FFFFFF;
+  --color-success: #0D8626;
 
-  --font: "Segoe UI Variable Text", "Segoe UI", Inter, Helvetica, Arial, sans-serif;
-  --font-display: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", Helvetica, Arial, sans-serif;
+  /* surfaces — page forced white per brief; Astryx body wash kept as --sunken */
+  --color-background-body: #FFFFFF;
+  --color-background-surface: #FFFFFF;
+  --color-background-card: #FFFFFF;
+  --color-background-muted: rgba(5, 54, 89, .05);
+
+  /* neutral fill used by secondary buttons and badges */
+  --color-neutral: rgba(5, 54, 89, .1);
+
+  /* interaction tints — layered, never a colour swap */
+  --color-overlay: rgba(1, 18, 40, .4);
+  --color-overlay-hover: rgba(5, 54, 89, .05);
+  --color-overlay-pressed: rgba(5, 54, 89, .1);
+
+  /* text + icon */
+  --color-text-primary: #0A1317;
+  --color-text-secondary: #4E606F;
+  --color-text-disabled: #A4B0BC;
+
+  /* borders — translucent washes, not solid greys */
+  --color-border: rgba(5, 54, 89, .1);
+  --color-border-emphasized: #CCD3DB;
+
+  /* radius */
+  --radius-inner: 4px;
+  --radius-element: 8px;
+  --radius-container: 12px;
+  --radius-full: 9999px;
+
+  /* elevation */
+  --shadow-low: 0 1px 1px rgba(0,0,0,.1), 0 2px 8px rgba(0,0,0,.1);
+  --shadow-med: 0 1px 2px rgba(0,0,0,.1), 0 2px 12px rgba(0,0,0,.1);
+  --shadow-high: 0 2px 2px rgba(0,0,0,.1), 0 8px 24px rgba(0,0,0,.1);
+
+  /* spacing — 4px grid */
+  --spacing-1: 4px;  --spacing-1-5: 6px; --spacing-2: 8px;  --spacing-3: 12px;
+  --spacing-4: 16px; --spacing-5: 20px;  --spacing-6: 24px; --spacing-8: 32px;
+
+  /* control heights */
+  --size-element-sm: 28px;
+  --size-element-md: 32px;
+  --size-element-lg: 36px;
+
+  /* type */
+  --font-family-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-size-xs: 10px; --font-size-sm: 12px; --font-size-base: 14px;
+  --font-size-lg: 17px; --font-size-xl: 20px; --font-size-2xl: 24px;
+
+  --border-width: 1px;
+  --duration-fast: 175ms;
+  --ease-standard: cubic-bezier(.4, 0, .2, 1);
 }
 
 * { box-sizing: border-box; }
@@ -29,366 +90,443 @@ html, body { height: 100%; }
 body {
   margin: 0;
   overflow: hidden;
-  font-family: var(--font);
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--ink);
-  background: var(--paper);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-base);
+  line-height: 1.4286;
+  color: var(--color-text-primary);
+  background: var(--color-background-body);
   -webkit-font-smoothing: antialiased;
-  font-variant-numeric: tabular-nums;
 }
 
-.label {
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--muted);
+/* Astryx focus: outline longhands, :focus-visible only, 2px / 3px offset */
+:is(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline-width: 2px;
+  outline-style: solid;
+  outline-color: var(--color-accent);
+  outline-offset: 3px;
 }
 
-/* ============================================================
-   Shell
-   ============================================================ */
+.heading-4 { font-size: var(--font-size-base); font-weight: 600; line-height: 1.4286; margin: 0; }
+.supporting { font-size: var(--font-size-sm); line-height: 1.6667; color: var(--color-text-secondary); }
+
+/* ============================================================================
+   Shell — AppShell / TopNav / SideNav
+   ========================================================================== */
 #app { height: 100vh; display: flex; flex-direction: column; }
 
-.topbar {
+.topnav {
   flex: none;
-  height: 56px;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 0 20px;
-  border-bottom: 1px solid var(--ink);
+  gap: var(--spacing-4);
+  padding: var(--spacing-2) var(--spacing-4);
+  border-bottom: var(--border-width) solid var(--color-border);
+  min-height: 52px;
 }
-.wordmark {
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  margin-right: auto;
-}
+.topnav__title { font-size: var(--font-size-base); font-weight: 600; margin-right: auto; }
+.topnav__group { display: flex; align-items: center; gap: var(--spacing-1); }
 
 .workspace { flex: 1; display: flex; min-height: 0; }
 
-.sidebar {
+.sidenav {
   flex: none;
-  width: 320px;
-  border-right: 1px solid var(--rule);
+  width: 300px;
+  border-right: var(--border-width) solid var(--color-border);
   overflow-y: auto;
-  padding: 20px;
+  padding: var(--spacing-4);
 }
 
-.canvas { flex: 1; overflow-y: auto; padding: 18px 24px 40px; }
+.content { flex: 1; overflow-y: auto; padding: var(--spacing-4) var(--spacing-6) var(--spacing-8); }
 
-/* ============================================================
-   Session dot
-   ============================================================ */
-.session { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); }
-.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; }
-.dot--warn { background: var(--warn); }
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin-bottom: var(--spacing-3);
+}
+.section-head .heading-4 { margin-right: auto; }
 
-/* ============================================================
-   Controls
-   ============================================================ */
-button {
+/* ============================================================================
+   Button — Astryx: no border, 8px radius, layered overlay tints, scale(.98)
+   ========================================================================== */
+.btn {
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-base);
+  font-weight: 500;
+  line-height: 1.4286;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 13px;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  background: var(--paper);
-  color: var(--ink);
+  justify-content: center;
+  gap: var(--spacing-2);
+  height: var(--size-element-md);
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 0;
+  border-radius: var(--radius-element);
   cursor: pointer;
-  transition: border-color .1s, background .1s, color .1s;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+  background-color: var(--color-neutral);
+  transition: background-image var(--duration-fast) var(--ease-standard),
+              background-color var(--duration-fast) var(--ease-standard),
+              color var(--duration-fast) var(--ease-standard),
+              opacity var(--duration-fast) var(--ease-standard),
+              transform var(--duration-fast) var(--ease-standard);
 }
-button:hover:not(:disabled) { border-color: var(--ink); background: var(--sunken); }
-button:disabled { color: var(--faint); border-color: var(--rule-2); cursor: not-allowed; }
-
-button.primary {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #fff;
-  font-weight: 500;
-  letter-spacing: .02em;
-  padding: 8px 18px;
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    background-image: linear-gradient(var(--color-overlay-hover), var(--color-overlay-hover));
+  }
 }
-button.primary:hover:not(:disabled) { background: var(--ink-2); border-color: var(--ink-2); }
-button.primary:disabled { background: var(--faint); border-color: var(--faint); color: #fff; }
+.btn:active:not(:disabled) {
+  background-image: linear-gradient(var(--color-overlay-pressed), var(--color-overlay-pressed));
+  transform: scale(.98);
+}
+.btn:disabled { opacity: .5; cursor: not-allowed; }
 
-button.quiet { border-color: transparent; padding: 6px 8px; color: var(--muted); }
-button.quiet:hover { border-color: var(--rule); color: var(--ink); background: var(--paper); }
+.btn--primary { background-color: var(--color-accent); color: var(--color-on-accent); }
+.btn--ghost { background-color: transparent; }
+.btn--lg { height: var(--size-element-lg); padding-inline: var(--spacing-4); }
+.btn--sm { height: var(--size-element-sm); padding-inline: var(--spacing-2); font-size: var(--font-size-sm); }
+.btn--icon { aspect-ratio: 1 / 1; padding-inline: 0; }
 
-textarea, select, input[type="text"] {
-  font: inherit;
-  font-size: 13px;
-  color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  padding: 9px 10px;
+.icon { width: 16px; height: 16px; flex: none; }
+
+/* ============================================================================
+   Input — Astryx: 1px emphasized border, inset rings for hover and focus
+   ========================================================================== */
+.input {
+  display: flex;
   width: 100%;
+  border: var(--border-width) solid var(--color-border-emphasized);
+  border-radius: var(--radius-element);
+  background: var(--color-background-surface);
+  padding: var(--spacing-1) var(--spacing-2);
+  transition: border-color var(--duration-fast) var(--ease-standard),
+              box-shadow var(--duration-fast) var(--ease-standard);
 }
-textarea { min-height: 68px; resize: vertical; font-size: 12.5px; line-height: 1.5; }
-select { cursor: pointer; padding: 6px 8px; width: auto; }
-
-:is(button, textarea, select, input, [tabindex]):focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
+@media (hover: hover) {
+  .input:hover:not(:focus-within) {
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-border-emphasized) 30%, transparent);
+  }
 }
+.input:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 2px var(--color-accent-muted);
+}
+.input textarea, .input input {
+  font: inherit;
+  font-size: var(--font-size-base);
+  line-height: 1.4286;
+  color: var(--color-text-primary);
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  padding: var(--spacing-1);
+  resize: vertical;
+}
+.input textarea { min-height: 64px; }
+.input textarea::placeholder, .input input::placeholder { color: var(--color-text-secondary); }
 
-.icon { width: 15px; height: 15px; flex: none; }
+select.select {
+  font: inherit;
+  font-size: var(--font-size-base);
+  height: var(--size-element-md);
+  color: var(--color-text-primary);
+  background: var(--color-background-surface);
+  border: var(--border-width) solid var(--color-border-emphasized);
+  border-radius: var(--radius-element);
+  padding: 0 var(--spacing-2);
+  cursor: pointer;
+}
+select.select:focus-within { border-color: var(--color-accent); }
 
-/* ============================================================
-   Sidebar — summary
-   ============================================================ */
-.sb-head {
+.field { display: flex; align-items: center; gap: var(--spacing-2); }
+.field > span { font-size: var(--font-size-sm); color: var(--color-text-secondary); white-space: nowrap; }
+
+/* ============================================================================
+   Badge + Status Dot — Astryx: pill, 20px tall, 12px/500
+   ========================================================================== */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  height: var(--spacing-5);
+  padding-inline: var(--spacing-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-sm);
+  line-height: 1.6667;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.badge--neutral { background: var(--color-neutral); color: var(--color-text-primary); }
+.badge--blue { background: var(--color-blue-bg); color: var(--color-blue-text); }
+.badge--warning { background: var(--color-warning-muted); color: var(--color-warning-text); }
+
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--color-success); }
+.dot--warning { background: var(--color-warning); }
+
+/* ============================================================================
+   Banner — Astryx: tinted header, not a solid fill
+   ========================================================================== */
+.banner {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--ink);
-  margin-bottom: 12px;
+  align-items: flex-start;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-container);
+  margin-bottom: var(--spacing-3);
+  font-size: var(--font-size-base);
+  font-weight: 500;
 }
-.sb-head .count { margin-left: auto; font-size: 12px; color: var(--muted); }
+.banner--warning { background: var(--color-warning-muted); color: var(--color-warning-text); }
+.banner--info { background: var(--color-blue-bg); color: var(--color-blue-text); }
+.banner .icon { margin-top: 2px; }
 
-.sb-block { margin-bottom: 22px; }
-
-.sum-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 12px; }
-.sum-table th {
-  text-align: left;
-  font-size: 10px;
+/* ============================================================================
+   Table — Astryx: cell borders, no rule on the last row, secondary bold headers
+   ========================================================================== */
+.table { width: 100%; border-collapse: collapse; }
+.table th {
+  text-align: start;
+  font-size: var(--font-size-base);
   font-weight: 600;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--faint);
-  padding: 0 0 6px;
-  border-bottom: 1px solid var(--rule);
+  color: var(--color-text-secondary);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-bottom: var(--border-width) solid var(--color-border);
 }
-.sum-table th:last-child, .sum-table td:last-child { text-align: right; }
-.sum-table td { padding: 6px 0; border-bottom: 1px solid var(--rule-2); }
-.sum-table td:first-child { color: var(--faint); width: 26px; }
-.sum-table tr.is-cash td { color: var(--faint); }
-.sum-table tr.is-cash td:nth-child(2) { text-decoration: line-through; }
-.sum-table tr.total td {
-  border-bottom: none;
-  border-top: 1px solid var(--ink);
-  padding-top: 8px;
+.table td {
+  font-size: var(--font-size-base);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+.table tbody tr:last-child td { border-bottom: 0; }
+.table th:last-child, .table td:last-child { text-align: end; font-variant-numeric: tabular-nums; }
+.table td:first-child { color: var(--color-text-secondary); width: 32px; }
+@media (hover: hover) {
+  .table tbody tr:hover td { background: var(--color-overlay-hover); }
+}
+.table tr.is-cash td { color: var(--color-text-disabled); }
+.table tr.is-total td {
+  border-top: var(--border-width) solid var(--color-border-emphasized);
   font-weight: 600;
-  color: var(--ink);
+  color: var(--color-text-primary);
 }
-.sum-table tr.total td:first-child { color: var(--muted); font-weight: 400; }
 
-.hint { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
-
-.field { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
-
-/* ============================================================
-   Canvas — toolbar
-   ============================================================ */
-.cv-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--ink);
-  margin-bottom: 12px;
-}
-.cv-head .count { margin-left: auto; font-size: 12px; color: var(--muted); }
-
-.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
-.toolbar .spacer { margin-left: auto; }
-
+/* ============================================================================
+   Drop zone
+   ========================================================================== */
 .dropzone {
-  border: 1px dashed var(--rule);
-  border-radius: 2px;
-  padding: 14px;
+  border: var(--border-width) dashed var(--color-border-emphasized);
+  border-radius: var(--radius-container);
+  padding: var(--spacing-5);
   text-align: center;
-  color: var(--muted);
-  font-size: 12.5px;
-  margin-bottom: 18px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--spacing-4);
+  transition: border-color var(--duration-fast) var(--ease-standard),
+              background-color var(--duration-fast) var(--ease-standard);
 }
-.dropzone.hot { border-color: var(--ink); border-style: solid; color: var(--ink); }
-
-.note {
-  font-size: 12.5px;
-  padding: 6px 0 6px 12px;
-  border-left: 3px solid;
-  margin-bottom: 8px;
+.dropzone.is-hot {
+  border-style: solid;
+  border-color: var(--color-accent);
+  background: var(--color-overlay-hover);
+  color: var(--color-text-primary);
 }
-.note--warn { border-color: var(--warn); color: var(--warn); }
-.note--ok { border-color: var(--ok); color: var(--ok); }
 
-/* ============================================================
-   Canvas — grid
-   ============================================================ */
+/* ============================================================================
+   Card grid — Astryx Card + ClickableCard
+   ========================================================================== */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
-  gap: 20px 18px;
-  margin-top: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--spacing-4);
 }
 
-.card { cursor: pointer; }
-.card .frame {
-  border: 1px solid var(--rule);
-  background: var(--paper);
+.card {
+  position: relative;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-container);
+  background: var(--color-background-card);
+  padding: var(--spacing-2);
+  cursor: pointer;
+  overflow: clip;
+  transition: border-color var(--duration-fast) var(--ease-standard);
+}
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) {
+  .card:hover { border-color: var(--color-border-emphasized); }
+  .card:hover::after { background-color: var(--color-overlay-hover); }
+}
+.card:active::after { background-color: var(--color-overlay-pressed); }
+.card.is-dragover { border-color: var(--color-accent); box-shadow: inset 0 0 0 2px var(--color-accent-muted); }
+
+.card__frame {
+  position: relative;
   aspect-ratio: 4 / 3;
+  border-radius: var(--radius-element);
+  background: var(--color-background-muted);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
-  position: relative;
-  transition: border-color .1s;
 }
-.card:hover .frame { border-color: var(--ink); }
-.card.dragover .frame { outline: 2px solid var(--ink); outline-offset: -1px; }
-.card img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.card__frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
 
-.card .del {
+.card__del {
   position: absolute;
-  top: 5px; right: 5px;
-  width: 22px; height: 22px;
-  padding: 0;
-  border: 1px solid var(--rule);
-  background: rgba(255,255,255,.94);
-  color: var(--muted);
+  top: var(--spacing-1-5); right: var(--spacing-1-5);
+  z-index: 2;
+  width: 26px; height: 26px;
   display: flex; align-items: center; justify-content: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-overlay);
+  color: #fff;
+  cursor: pointer;
   opacity: 0;
-  transition: opacity .1s, background .1s, color .1s, border-color .1s;
+  transition: opacity var(--duration-fast) var(--ease-standard),
+              background-color var(--duration-fast) var(--ease-standard);
 }
-.card:hover .del { opacity: 1; }
-.card .del:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+@media (hover: hover) { .card:hover .card__del { opacity: 1; } }
+.card__del:focus-visible { opacity: 1; }
+.card__del:hover { background: var(--color-error); }
 
-.card .meta { display: flex; align-items: baseline; gap: 7px; margin-top: 7px; font-size: 12.5px; }
-.card .seq { color: var(--faint); font-size: 11px; letter-spacing: .04em; }
-.card .item { font-weight: 600; }
-.card .chk { color: var(--muted); }
-.card .amt { margin-left: auto; color: var(--muted); font-size: 12px; }
-
-.card.extra .frame { border-style: dashed; }
-.card.extra .frame img { opacity: .38; }
-.card.extra .meta { color: var(--faint); }
-.card.extra .item { font-weight: 400; color: var(--faint); }
-
-.card .gapbox {
-  width: 100%; height: 100%;
-  display: flex; align-items: center; justify-content: center;
-  color: var(--faint); font-size: 12px;
-  background: repeating-linear-gradient(45deg, #fff, #fff 7px, #f7f7f7 7px, #f7f7f7 14px);
+.card__meta { display: flex; align-items: center; gap: var(--spacing-2); margin-top: var(--spacing-2); }
+.card__seq {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  min-width: 18px;
 }
-.card.gap .frame { border-style: dashed; }
+.card__item { font-size: var(--font-size-base); font-weight: 600; }
+.card__amt {
+  margin-left: auto;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.card__sub { display: flex; align-items: center; gap: var(--spacing-2); margin-top: var(--spacing-1); padding-inline: 2px; }
 
-/* ============================================================
-   Viewer overlay
-   ============================================================ */
+.card.is-extra .card__frame img { opacity: .4; }
+.card.is-gap .card__frame {
+  background: repeating-linear-gradient(45deg, #fff, #fff 8px, rgba(5,54,89,.05) 8px, rgba(5,54,89,.05) 16px);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+/* ============================================================================
+   Dialog — Astryx: 12px radius, shadow-high, blurred scrim
+   ========================================================================== */
 dialog {
-  border: 1px solid var(--ink);
-  border-radius: 2px;
+  border: 0;
   padding: 0;
+  border-radius: var(--radius-container);
+  background: var(--color-background-surface);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-high);
   max-width: 92vw;
-  width: 900px;
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 24px 60px -12px rgba(10,10,10,.35);
+  width: 940px;
 }
-dialog::backdrop { background: rgba(10,10,10,.55); }
+dialog::backdrop { background: var(--color-overlay); backdrop-filter: blur(2px); }
 
-.vw-head {
+.dlg__head {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--rule);
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  border-bottom: var(--border-width) solid var(--color-border);
 }
-.vw-item { font-family: var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: -.01em; }
-.vw-chk { font-size: 15px; color: var(--muted); }
-.vw-amt { font-size: 15px; font-weight: 600; margin-left: auto; }
-
-.vw-body { padding: 20px; background: var(--sunken); display: flex; align-items: center; justify-content: center; }
-.vw-body img { max-width: 100%; max-height: 62vh; display: block; border: 1px solid var(--rule); background: #fff; }
-
-.vw-foot {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 20px;
-  border-top: 1px solid var(--rule);
-  font-size: 12.5px;
-  color: var(--muted);
+.dlg__title { font-size: var(--font-size-xl); font-weight: 600; line-height: 1.4; margin: 0; }
+.dlg__amt { margin-left: auto; font-size: var(--font-size-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dlg__body {
+  padding: var(--spacing-4);
+  background: var(--color-background-muted);
+  display: flex; align-items: center; justify-content: center;
 }
-.vw-foot .pos { margin-left: auto; margin-right: auto; }
-.vw-tip { font-size: 12px; color: var(--faint); }
+.dlg__body img {
+  max-width: 100%; max-height: 60vh; display: block;
+  border-radius: var(--radius-element);
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+.dlg__foot {
+  display: flex; align-items: center; gap: var(--spacing-2);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-top: var(--border-width) solid var(--color-border);
+}
+.dlg__pos { margin-inline: auto; font-size: var(--font-size-sm); color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
 
-/* ============================================================
-   Demo banner (not part of the design)
-   ============================================================ */
+/* demo-only strip, not part of the design */
 .demo-flag {
-  position: fixed; bottom: 0; left: 0; right: 0;
-  background: var(--ink); color: #fff;
-  font-size: 11.5px; padding: 6px 20px; text-align: center;
-  letter-spacing: .04em; z-index: 99;
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 90;
+  background: var(--color-accent); color: #fff;
+  font-size: var(--font-size-sm); padding: var(--spacing-1-5) var(--spacing-4); text-align: center;
 }
-.canvas { padding-bottom: 56px; }
+.content { padding-bottom: 56px; }
 </style>
 </head>
 <body>
 <div id="app">
 
-  <header class="topbar">
-    <div class="wordmark">Công cụ tổng hợp ảnh Check</div>
-    <div class="session"><span class="dot"></span> Đã lưu tự động</div>
-    <button class="quiet" id="btnSession">Lưu ra file</button>
-    <button class="quiet">Phiên mới</button>
-    <button class="primary" id="btnExport">Xuất PDF · 5 trang</button>
+  <header class="topnav">
+    <span class="topnav__title">Công cụ tổng hợp ảnh Check</span>
+    <span class="badge badge--neutral"><span class="dot"></span> Đã lưu tự động</span>
+    <div class="topnav__group">
+      <button class="btn btn--ghost" id="btnSave">Lưu ra file</button>
+      <button class="btn btn--ghost">Phiên mới</button>
+    </div>
+    <button class="btn btn--primary btn--lg" id="btnExport">Xuất PDF · 5 trang</button>
   </header>
 
   <div class="workspace">
 
-    <aside class="sidebar">
-      <div class="sb-head">
-        <span class="label">Summary</span>
-        <span class="count">7 dòng · 2 Cash</span>
+    <aside class="sidenav">
+      <div class="section-head">
+        <h2 class="heading-4">Summary</h2>
+        <span class="badge badge--neutral">7 dòng</span>
       </div>
 
-      <div class="sb-block">
+      <div class="input">
         <textarea placeholder="Bôi đen bảng trong Excel, Ctrl+C, rồi Ctrl+V vào đây."></textarea>
-        <p class="hint">Dán đè để thay bảng khác.</p>
       </div>
+      <p class="supporting" style="margin:8px 0 20px">Dán đè để thay bảng khác.</p>
 
-      <table class="sum-table">
-        <thead>
-          <tr><th>#</th><th>Number</th><th>Amount</th></tr>
-        </thead>
-        <tbody id="sumBody"></tbody>
-      </table>
+      <table class="table"><thead>
+        <tr><th>#</th><th>Number</th><th>Amount</th></tr>
+      </thead><tbody id="sumBody"></tbody></table>
 
-      <div class="sb-block" style="margin-top:22px">
-        <div class="sb-head"><span class="label">Nhập ảnh</span></div>
-        <label class="field">Sắp xếp folder theo
-          <select><option>Tên file</option><option>Ngày tải về</option></select>
-        </label>
+      <div class="section-head" style="margin-top:24px">
+        <h2 class="heading-4">Nhập ảnh</h2>
       </div>
+      <label class="field"><span>Sắp xếp folder theo</span>
+        <select class="select"><option>Tên file</option><option>Ngày tải về</option></select>
+      </label>
     </aside>
 
-    <main class="canvas">
-      <div class="cv-head">
-        <span class="label">Ảnh check</span>
-        <span class="count" id="cvCount"></span>
+    <main class="content">
+      <div class="section-head">
+        <h2 class="heading-4">Ảnh check</h2>
+        <span class="badge badge--blue" id="cvCount"></span>
       </div>
 
-      <div class="toolbar">
-        <button>Chọn folder</button>
-        <button>Chọn file ảnh</button>
-        <button>Chèn ô trống</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+        <button class="btn" id="bFolder">Chọn folder</button>
+        <button class="btn" id="bFile">Chọn file ảnh</button>
+        <button class="btn btn--ghost" id="bGap">Chèn ô trống</button>
       </div>
 
       <div class="dropzone" id="dz">Kéo-thả folder hoặc ảnh vào đây · hoặc chụp bằng Win+Shift+S rồi Ctrl+V</div>
 
-      <div class="note note--warn">Dư 2 ảnh không được dùng.</div>
+      <div class="banner banner--warning" id="warnBanner"></div>
 
       <div class="grid" id="grid"></div>
     </main>
@@ -397,24 +535,23 @@ dialog::backdrop { background: rgba(10,10,10,.55); }
 </div>
 
 <dialog id="viewer">
-  <div class="vw-head">
-    <span class="vw-item" id="vwItem"></span>
-    <span class="vw-chk" id="vwChk"></span>
-    <span class="vw-amt" id="vwAmt"></span>
+  <div class="dlg__head">
+    <h2 class="dlg__title" id="vwItem"></h2>
+    <span class="badge badge--blue" id="vwChk"></span>
+    <span class="dlg__amt" id="vwAmt"></span>
   </div>
-  <div class="vw-body"><img id="vwImg" alt=""></div>
-  <div class="vw-foot">
-    <button id="vwPrev">← Trước</button>
-    <span class="pos" id="vwPos"></span>
-    <button id="vwNext">Sau →</button>
-    <span class="vw-tip">Esc để đóng · phím ← → để lướt</span>
+  <div class="dlg__body"><img id="vwImg" alt=""></div>
+  <div class="dlg__foot">
+    <button class="btn" id="vwPrev">← Trước</button>
+    <span class="dlg__pos" id="vwPos"></span>
+    <button class="btn" id="vwNext">Sau →</button>
+    <button class="btn btn--primary" id="vwClose">Đóng</button>
   </div>
 </dialog>
 
-<div class="demo-flag">DEMO GIAO DIỆN — dữ liệu giả, không có chức năng thật. Bấm vào một thẻ ảnh để xem lớp phủ phóng to.</div>
+<div class="demo-flag">DEMO GIAO DIỆN — dữ liệu giả. Bấm một thẻ ảnh để mở lớp phủ phóng to.</div>
 
 <script>
-// ---- fake data ------------------------------------------------------------
 const SUMMARY = [
   { item: '1', number: 'Cash', amount: '15,400.00', cash: true },
   { item: '2', number: 'Cash', amount: '15,400.00', cash: true },
@@ -424,68 +561,64 @@ const SUMMARY = [
   { item: '6', number: '105',  amount: '5,202.20' },
   { item: '7', number: '106',  amount: '4,770.64' },
 ];
+const TARGETS = SUMMARY.filter(r => !r.cash);
+const IMAGES = [
+  { n: 1, num: '102', amount: '12,740.56' },
+  { n: 2, num: '103', amount: '7,623.63' },
+  { n: 3, num: '104', amount: '6,389.97' },
+  { n: 4, num: '105', amount: '5,202.20' },
+  { n: 5, num: '106', amount: '4,770.64' },
+  { n: 6, num: '107', amount: '2,110.00' },
+  { n: 7, num: '108', amount: '980.45' },
+];
 
-// Fake bank-website screenshot, close to the real one: a highlighted header
-// strip with the check number and amount, then the cheque body underneath.
 function checkImage(n, num, amount) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="470" viewBox="0 0 800 470">
-    <rect width="800" height="470" fill="#fff"/>
-    <rect x="0" y="0" width="800" height="104" fill="#fdfdfd" stroke="#e8e8e8"/>
-    <rect x="14" y="14" width="150" height="22" fill="#fff8b0"/>
-    <text x="18" y="31" font-family="Arial" font-size="15" font-weight="bold" fill="#111">Check ${n} of 33</text>
-    <rect x="14" y="56" width="205" height="22" fill="#fff8b0"/>
-    <text x="18" y="73" font-family="Arial" font-size="15" font-weight="bold" fill="#111">Check amount  $${amount}</text>
-    <rect x="600" y="52" width="180" height="30" fill="#fff8b0"/>
-    <text x="612" y="73" font-family="Arial" font-size="17" fill="#111">Number #${num}</text>
-    <text x="120" y="148" font-family="Arial" font-size="14" font-weight="bold" fill="#1a5fb4">Front</text>
-    <text x="200" y="148" font-family="Arial" font-size="14" fill="#888">Back</text>
-    <rect x="110" y="168" width="580" height="270" fill="#fff" stroke="#333"/>
-    <rect x="110" y="168" width="580" height="12" fill="#7a1f3d"/>
-    <text x="128" y="205" font-family="Arial" font-size="11" fill="#333">Internal Ref #</text>
-    <text x="128" y="219" font-family="Arial" font-size="11" fill="#333">321441816</text>
-    <text x="250" y="212" font-family="Arial" font-size="17" font-weight="bold" fill="#111">CareFirst</text>
-    <text x="560" y="200" font-family="Arial" font-size="11" fill="#333">Check #</text>
-    <text x="560" y="216" font-family="Arial" font-size="14" fill="#111">23038217${num}</text>
-    <rect x="545" y="228" width="120" height="30" fill="none" stroke="#666"/>
-    <text x="552" y="248" font-family="Arial" font-size="11" fill="#333">04/20/26</text>
-    <text x="128" y="285" font-family="Arial" font-size="11" fill="#333">PAY TO THE</text>
-    <text x="128" y="298" font-family="Arial" font-size="11" fill="#333">ORDER OF:</text>
-    <text x="235" y="292" font-family="Arial" font-size="14" font-weight="bold" fill="#111">BLUE BRUSH DENTAL</text>
-    <text x="500" y="292" font-family="Arial" font-size="11" fill="#333">AMOUNT</text>
-    <rect x="545" y="276" width="125" height="22" fill="none" stroke="#666"/>
-    <text x="551" y="292" font-family="Arial" font-size="13" fill="#111">$*****${amount}</text>
-    <text x="128" y="325" font-family="Arial" font-size="12" fill="#111">EXACTLY ${num} THOUSAND AND 00/100 DOLLARS</text>
-    <text x="128" y="365" font-family="Arial" font-size="10" fill="#333">WELLS FARGO BANK, N.A.</text>
-    <text x="280" y="365" font-family="Arial" font-size="11" fill="#111">** NOT VALID OVER $200 **</text>
-    <path d="M540 350 q 22 -18 42 4 t 44 -2" stroke="#222" fill="none" stroke-width="1.6"/>
-    <text x="190" y="415" font-family="Courier New" font-size="14" fill="#111">#23038217${num}#  #031100225#  8017403067#</text>
-  </svg>`;
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="470" viewBox="0 0 800 470">'
+    + '<rect width="800" height="470" fill="#fff"/>'
+    + '<rect x="0" y="0" width="800" height="104" fill="#fdfdfd" stroke="#e8e8e8"/>'
+    + '<rect x="14" y="14" width="150" height="22" fill="#fff8b0"/>'
+    + '<text x="18" y="31" font-family="Arial" font-size="15" font-weight="bold" fill="#111">Check ' + n + ' of 33</text>'
+    + '<rect x="14" y="56" width="215" height="22" fill="#fff8b0"/>'
+    + '<text x="18" y="73" font-family="Arial" font-size="15" font-weight="bold" fill="#111">Check amount  $' + amount + '</text>'
+    + '<rect x="596" y="52" width="184" height="30" fill="#fff8b0"/>'
+    + '<text x="608" y="73" font-family="Arial" font-size="17" fill="#111">Number #' + num + '</text>'
+    + '<text x="120" y="148" font-family="Arial" font-size="14" font-weight="bold" fill="#0064E0">Front</text>'
+    + '<text x="200" y="148" font-family="Arial" font-size="14" fill="#888">Back</text>'
+    + '<rect x="110" y="168" width="580" height="270" fill="#fff" stroke="#333"/>'
+    + '<rect x="110" y="168" width="580" height="12" fill="#7a1f3d"/>'
+    + '<text x="128" y="205" font-family="Arial" font-size="11" fill="#333">Internal Ref #</text>'
+    + '<text x="128" y="219" font-family="Arial" font-size="11" fill="#333">321441816</text>'
+    + '<text x="250" y="212" font-family="Arial" font-size="17" font-weight="bold" fill="#111">CareFirst</text>'
+    + '<text x="556" y="200" font-family="Arial" font-size="11" fill="#333">Check #</text>'
+    + '<text x="556" y="217" font-family="Arial" font-size="14" fill="#111">2303821' + num + '</text>'
+    + '<rect x="545" y="228" width="120" height="30" fill="none" stroke="#666"/>'
+    + '<text x="552" y="248" font-family="Arial" font-size="11" fill="#333">04/20/26</text>'
+    + '<text x="128" y="285" font-family="Arial" font-size="11" fill="#333">PAY TO THE</text>'
+    + '<text x="128" y="298" font-family="Arial" font-size="11" fill="#333">ORDER OF:</text>'
+    + '<text x="235" y="292" font-family="Arial" font-size="14" font-weight="bold" fill="#111">BLUE BRUSH DENTAL</text>'
+    + '<text x="498" y="292" font-family="Arial" font-size="11" fill="#333">AMOUNT</text>'
+    + '<rect x="545" y="276" width="128" height="22" fill="none" stroke="#666"/>'
+    + '<text x="551" y="292" font-family="Arial" font-size="13" fill="#111">$****' + amount + '</text>'
+    + '<text x="128" y="325" font-family="Arial" font-size="12" fill="#111">EXACTLY ' + amount + ' DOLLARS</text>'
+    + '<text x="128" y="365" font-family="Arial" font-size="10" fill="#333">WELLS FARGO BANK, N.A.</text>'
+    + '<text x="280" y="365" font-family="Arial" font-size="11" fill="#111">** NOT VALID OVER $200 **</text>'
+    + '<path d="M540 350 q 22 -18 42 4 t 44 -2" stroke="#222" fill="none" stroke-width="1.6"/>'
+    + '<text x="190" y="415" font-family="Courier New" font-size="14" fill="#111">#2303821' + num + '#  #031100225#  8017403067#</text>'
+    + '</svg>';
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
-// image slots: 5 mapped, 1 gap example, 2 surplus
-const TARGETS = SUMMARY.filter(r => !r.cash);
-const IMAGES = [
-  { kind: 'image', n: 1, num: '102', amount: '12,740.56' },
-  { kind: 'image', n: 2, num: '103', amount: '7,623.63' },
-  { kind: 'image', n: 3, num: '104', amount: '6,389.97' },
-  { kind: 'image', n: 4, num: '105', amount: '5,202.20' },
-  { kind: 'image', n: 5, num: '106', amount: '4,770.64' },
-  { kind: 'image', n: 6, num: '107', amount: '2,110.00' },
-  { kind: 'image', n: 7, num: '108', amount: '980.45' },
-];
-
-// ---- icons ----------------------------------------------------------------
 const NS = 'http://www.w3.org/2000/svg';
-function icon(paths) {
+function icon(paths, size) {
   const s = document.createElementNS(NS, 'svg');
   s.setAttribute('class', 'icon');
   s.setAttribute('viewBox', '0 0 16 16');
   s.setAttribute('fill', 'none');
   s.setAttribute('stroke', 'currentColor');
-  s.setAttribute('stroke-width', '1.5');
+  s.setAttribute('stroke-width', '1.6');
   s.setAttribute('stroke-linecap', 'round');
   s.setAttribute('stroke-linejoin', 'round');
+  if (size) { s.style.width = size + 'px'; s.style.height = size + 'px'; }
   for (const d of paths) {
     const p = document.createElementNS(NS, 'path');
     p.setAttribute('d', d);
@@ -493,124 +626,146 @@ function icon(paths) {
   }
   return s;
 }
-const X_ICON = ['M4.5 4.5 11.5 11.5', 'M11.5 4.5 4.5 11.5'];
+const I = {
+  folder: ['M2 5.25A1.25 1.25 0 0 1 3.25 4h2.6a1 1 0 0 1 .8.4l.9 1.2h5.2A1.25 1.25 0 0 1 14 6.85v4.9A1.25 1.25 0 0 1 12.75 13h-9.5A1.25 1.25 0 0 1 2 11.75z'],
+  image: ['M3.25 2.75h9.5a.5.5 0 0 1 .5.5v9.5a.5.5 0 0 1-.5.5h-9.5a.5.5 0 0 1-.5-.5v-9.5a.5.5 0 0 1 .5-.5z', 'M2.75 10.5 6 7.5l2.25 2.25L10.5 7.5l2.75 2.75', 'M6.25 5.75a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0z'],
+  plus: ['M8 3.75v8.5', 'M3.75 8h8.5'],
+  download: ['M8 3.25v7.5', 'M5.25 8 8 10.75 10.75 8', 'M3 12.75h10'],
+  alert: ['M8 2.75 14.25 13.5H1.75z', 'M8 6.5v3', 'M8 11.5h.01'],
+  close: ['M4.5 4.5 11.5 11.5', 'M11.5 4.5 4.5 11.5'],
+};
 
-// ---- render summary -------------------------------------------------------
+// summary table
 const sumBody = document.getElementById('sumBody');
 for (const r of SUMMARY) {
   const tr = document.createElement('tr');
   if (r.cash) tr.className = 'is-cash';
-  const a = document.createElement('td'); a.textContent = r.item;
-  const b = document.createElement('td'); b.textContent = r.number;
-  const c = document.createElement('td'); c.textContent = r.amount;
-  tr.append(a, b, c);
+  for (const v of [r.item, r.number, r.amount]) {
+    const td = document.createElement('td');
+    td.textContent = v;
+    tr.appendChild(td);
+  }
   sumBody.appendChild(tr);
 }
-const totalRow = document.createElement('tr');
-totalRow.className = 'total';
-const t1 = document.createElement('td'); t1.textContent = '';
-const t2 = document.createElement('td'); t2.textContent = 'Tổng';
-const t3 = document.createElement('td'); t3.textContent = '67,527.00';
-totalRow.append(t1, t2, t3);
-sumBody.appendChild(totalRow);
+const tot = document.createElement('tr');
+tot.className = 'is-total';
+for (const v of ['', 'Tổng', '67,527.00']) {
+  const td = document.createElement('td'); td.textContent = v; tot.appendChild(td);
+}
+sumBody.appendChild(tot);
 
-// ---- render grid ----------------------------------------------------------
+// toolbar icons
+document.getElementById('bFolder').prepend(icon(I.folder));
+document.getElementById('bFile').prepend(icon(I.image));
+document.getElementById('bGap').prepend(icon(I.plus));
+document.getElementById('btnExport').prepend(icon(I.download));
+
+// warning banner
+const wb = document.getElementById('warnBanner');
+wb.appendChild(icon(I.alert));
+wb.appendChild(document.createTextNode('Dư 2 ảnh không được dùng.'));
+
+// grid
 const grid = document.getElementById('grid');
 document.getElementById('cvCount').textContent = IMAGES.length + ' ảnh · ' + TARGETS.length + ' cần ảnh';
 
 IMAGES.forEach((img, i) => {
   const row = TARGETS[i];
   const card = document.createElement('div');
-  card.className = 'card' + (row ? '' : ' extra');
+  card.className = 'card' + (row ? '' : ' is-extra');
   card.tabIndex = 0;
 
   const frame = document.createElement('div');
-  frame.className = 'frame';
+  frame.className = 'card__frame';
   const im = document.createElement('img');
   im.src = checkImage(img.n, img.num, img.amount);
   im.alt = '';
+  im.draggable = false;
   frame.appendChild(im);
 
   const del = document.createElement('button');
-  del.className = 'del';
+  del.className = 'card__del';
   del.title = 'Xoá';
   del.setAttribute('aria-label', 'Xoá');
-  del.appendChild(icon(X_ICON));
+  del.appendChild(icon(I.close, 13));
   del.onclick = (e) => { e.stopPropagation(); alert('Demo: nút xoá'); };
   frame.appendChild(del);
 
   const meta = document.createElement('div');
-  meta.className = 'meta';
-  const seq = document.createElement('span'); seq.className = 'seq';
+  meta.className = 'card__meta';
+  const seq = document.createElement('span');
+  seq.className = 'card__seq';
   seq.textContent = String(i + 1).padStart(2, '0');
-  meta.appendChild(seq);
-  if (row) {
-    const it = document.createElement('span'); it.className = 'item'; it.textContent = 'Item #' + row.item;
-    const ck = document.createElement('span'); ck.className = 'chk'; ck.textContent = '#' + row.number;
-    const am = document.createElement('span'); am.className = 'amt'; am.textContent = row.amount;
-    meta.append(it, ck, am);
-  } else {
-    const it = document.createElement('span'); it.className = 'item'; it.textContent = 'Không dùng đến';
-    meta.appendChild(it);
-  }
+  const it = document.createElement('span');
+  it.className = 'card__item';
+  it.textContent = row ? 'Item #' + row.item : 'Không dùng đến';
+  const am = document.createElement('span');
+  am.className = 'card__amt';
+  am.textContent = row ? row.amount : '';
+  meta.append(seq, it, am);
 
-  card.append(frame, meta);
+  const sub = document.createElement('div');
+  sub.className = 'card__sub';
+  const badge = document.createElement('span');
+  badge.className = row ? 'badge badge--blue' : 'badge badge--warning';
+  badge.textContent = row ? 'Check #' + row.number : 'Dư';
+  sub.appendChild(badge);
+
+  card.append(frame, meta, sub);
   card.onclick = () => openViewer(i);
   card.onkeydown = (e) => { if (e.key === 'Enter') openViewer(i); };
   grid.appendChild(card);
 });
 
-// gap example appended at the end so the treatment is visible
-const gapCard = document.createElement('div');
-gapCard.className = 'card gap';
-const gFrame = document.createElement('div');
-gFrame.className = 'frame';
-const gBox = document.createElement('div');
-gBox.className = 'gapbox';
-gBox.textContent = 'Ô trống';
-gFrame.appendChild(gBox);
-const gMeta = document.createElement('div');
-gMeta.className = 'meta';
-const gSeq = document.createElement('span'); gSeq.className = 'seq'; gSeq.textContent = '08';
-const gIt = document.createElement('span'); gIt.className = 'item'; gIt.textContent = 'Chưa có ảnh';
-gMeta.append(gSeq, gIt);
-gapCard.append(gFrame, gMeta);
-grid.appendChild(gapCard);
+// a gap card, so its treatment is visible
+const gc = document.createElement('div');
+gc.className = 'card is-gap';
+gc.tabIndex = 0;
+const gf = document.createElement('div');
+gf.className = 'card__frame';
+gf.textContent = 'Ô trống';
+const gm = document.createElement('div');
+gm.className = 'card__meta';
+const gs = document.createElement('span'); gs.className = 'card__seq'; gs.textContent = '08';
+const gi = document.createElement('span'); gi.className = 'card__item'; gi.textContent = 'Chưa có ảnh';
+gm.append(gs, gi);
+const gsub = document.createElement('div');
+gsub.className = 'card__sub';
+const gb = document.createElement('span');
+gb.className = 'badge badge--warning';
+gb.textContent = 'Trang sẽ ghi "No image"';
+gsub.appendChild(gb);
+gc.append(gf, gm, gsub);
+grid.appendChild(gc);
 
-// ---- viewer ---------------------------------------------------------------
+// viewer
 const viewer = document.getElementById('viewer');
-let vwIndex = 0;
-
-function openViewer(i) {
-  vwIndex = i;
-  paintViewer();
-  if (!viewer.open) viewer.showModal();
-}
-function paintViewer() {
-  const img = IMAGES[vwIndex];
-  const row = TARGETS[vwIndex];
+let vi = 0;
+function openViewer(i) { vi = i; paint(); if (!viewer.open) viewer.showModal(); }
+function paint() {
+  const img = IMAGES[vi], row = TARGETS[vi];
   document.getElementById('vwImg').src = checkImage(img.n, img.num, img.amount);
   document.getElementById('vwItem').textContent = row ? 'Item #' + row.item : 'Không dùng đến';
-  document.getElementById('vwChk').textContent = row ? 'Check #' + row.number : '';
+  document.getElementById('vwChk').textContent = row ? 'Check #' + row.number : 'Ảnh dư';
   document.getElementById('vwAmt').textContent = row ? '$' + row.amount : '';
-  document.getElementById('vwPos').textContent = (vwIndex + 1) + ' / ' + IMAGES.length;
-  document.getElementById('vwPrev').disabled = vwIndex === 0;
-  document.getElementById('vwNext').disabled = vwIndex === IMAGES.length - 1;
+  document.getElementById('vwPos').textContent = (vi + 1) + ' / ' + IMAGES.length;
+  document.getElementById('vwPrev').disabled = vi === 0;
+  document.getElementById('vwNext').disabled = vi === IMAGES.length - 1;
 }
-document.getElementById('vwPrev').onclick = () => { if (vwIndex > 0) { vwIndex--; paintViewer(); } };
-document.getElementById('vwNext').onclick = () => { if (vwIndex < IMAGES.length - 1) { vwIndex++; paintViewer(); } };
+document.getElementById('vwPrev').onclick = () => { if (vi > 0) { vi--; paint(); } };
+document.getElementById('vwNext').onclick = () => { if (vi < IMAGES.length - 1) { vi++; paint(); } };
+document.getElementById('vwClose').onclick = () => viewer.close();
 viewer.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowLeft' && vwIndex > 0) { vwIndex--; paintViewer(); }
-  if (e.key === 'ArrowRight' && vwIndex < IMAGES.length - 1) { vwIndex++; paintViewer(); }
+  if (e.key === 'ArrowLeft' && vi > 0) { vi--; paint(); }
+  if (e.key === 'ArrowRight' && vi < IMAGES.length - 1) { vi++; paint(); }
 });
 
-// ---- drop zone hover demo --------------------------------------------------
 const dz = document.getElementById('dz');
-dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('hot'); });
-dz.addEventListener('dragleave', () => dz.classList.remove('hot'));
-dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('hot'); });
-document.getElementById('btnExport').onclick = () => alert('Demo: đây là nút Xuất PDF');
-document.getElementById('btnSession').onclick = () => alert('Demo: lưu phiên ra file');
+dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('is-hot'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('is-hot'));
+dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('is-hot'); });
+document.getElementById('btnExport').onclick = () => alert('Demo: nút Xuất PDF');
+document.getElementById('btnSave').onclick = () => alert('Demo: lưu phiên ra file');
 </script>
 </body>
 </html>
