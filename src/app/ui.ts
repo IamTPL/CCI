@@ -219,9 +219,10 @@ function renderSideNav(): HTMLElement {
 }
 
 /**
- * `parseSummary` drops the `Total Checks` row on purpose, so there is no true
- * total in `state.summary` to show. Unlike the approved demo (fake data with a
- * `Tổng` row), this table ends after the last real row.
+ * `parseSummary` drops the `Total Checks` row on purpose, so Excel's declared
+ * total is never redisplayed here. The `Tổng` row below is computed fresh
+ * from `state.summary` instead — a real sum the accountant can check their
+ * own spreadsheet against, not a copy of a number that no longer exists.
  */
 function renderSummaryTable(): HTMLElement {
   const table = el('table', 'table')
@@ -242,6 +243,17 @@ function renderSummaryTable(): HTMLElement {
     tr.appendChild(el('td', undefined, row.amountRaw))
     tbody.appendChild(tr)
   }
+  const total = state.summary.reduce((sum, row) => sum + (row.amount ?? 0), 0)
+  const totalRow = el('tr', 'is-total')
+  totalRow.appendChild(el('td'))
+  totalRow.appendChild(el('td', undefined, 'Tổng'))
+  totalRow.appendChild(
+    el('td', undefined, total.toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })),
+  )
+  tbody.appendChild(totalRow)
   table.appendChild(tbody)
   return table
 }
